@@ -2365,13 +2365,6 @@
         // STATE INITIALIZATION, STORAGE & THEME
         // ==========================================================
         function getInitialDefaultState() {
-            const now = new Date();
-            const fmtDate = (daysAgo) => {
-                const d = new Date(now);
-                d.setDate(d.getDate() - daysAgo);
-                return d.toISOString();
-            };
-
             return {
                 activeTab: 'all',
                 hideBalance: false,
@@ -2381,9 +2374,9 @@
                 customWallets: {},
                 savingsWallet: 'seabank',
                 wallets: {
-                    cash: 450000,
-                    bjb: 650000,
-                    seabank: 1000000,
+                    cash: 0,
+                    bjb: 0,
+                    seabank: 0,
                     shopeepay: 0
                 },
                 seabankTarget: 500000,
@@ -2393,18 +2386,7 @@
                     history: [],
                     usedHistory: []
                 },
-                wishlist: [
-                    {
-                        id: 'wl_1',
-                        title: 'Sepatu Olahraga Running',
-                        price: 350000,
-                        category: 'fashion',
-                        notes: 'Untuk jogging pagi',
-                        isAchieved: false,
-                        achievedAt: null,
-                        createdAt: now.toISOString()
-                    }
-                ],
+                wishlist: [],
                 installments: [],
                 installmentFilter: 'active',
                 txFilter: {
@@ -2418,6 +2400,38 @@
                 },
                 txHistoryExpanded: false,
                 wishlistFilter: 'all',
+                transactions: []
+            };
+        }
+
+        function getDemoState() {
+            const now = new Date();
+            const fmtDate = (daysAgo) => {
+                const d = new Date(now);
+                d.setDate(d.getDate() - daysAgo);
+                return d.toISOString();
+            };
+
+            return {
+                ...getInitialDefaultState(),
+                wallets: {
+                    cash: 450000,
+                    bjb: 650000,
+                    seabank: 1000000,
+                    shopeepay: 0
+                },
+                wishlist: [
+                    {
+                        id: 'wl_1',
+                        title: 'Sepatu Olahraga Running',
+                        price: 350000,
+                        category: 'fashion',
+                        notes: 'Untuk jogging pagi',
+                        isAchieved: false,
+                        achievedAt: null,
+                        createdAt: now.toISOString()
+                    }
+                ],
                 transactions: [
                     { id: 'tx_1', type: 'income', incomeSubType: 'gaji', wallet: 'bjb', amount: 2000000, note: 'Gaji Masuk ke Bank BJB', date: fmtDate(3) },
                     { id: 'tx_2', type: 'transfer', fromWallet: 'bjb', toWallet: 'cash', amount: 600000, note: 'Tarik Tunai ATM BJB', date: fmtDate(3) },
@@ -5125,7 +5139,7 @@
 
         function loadUserScenarioSimulation() {
             const curTheme = state.theme;
-            state = getInitialDefaultState();
+            state = getDemoState();
             state.theme = curTheme;
             saveState();
             closeModal('settingsModal');
