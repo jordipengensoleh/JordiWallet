@@ -1,0 +1,29 @@
+# Android SDK / local build tools (large binaries)
+build-tools/
+output/
+
+# Compiled Android build artifacts
+android-src/bin/
+android-src/classes.dex
+android-src/compiled_res.zip
+android-src/base.apk
+*.apk
+*.idsig
+*.aab
+
+# Signing keys & secrets
+*.keystore
+*.jks
+.env
+.env.*
+
+# Backups & temporary files
+*.backup*.html
+*.tmp
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
