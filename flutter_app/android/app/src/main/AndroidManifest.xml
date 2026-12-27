@@ -32,6 +32,7 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.jordiwallet.flutter.ACTION_NEXT_SLIDE" />
                 <action android:name="com.jordiwallet.flutter.ACTION_PREV_SLIDE" />
+                <action android:name="com.jordiwallet.flutter.ACTION_TOGGLE_QUICK_ADD" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

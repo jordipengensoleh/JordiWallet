@@ -247,8 +247,14 @@ class AppColors extends ThemeExtension<AppColors> {
 }
 
 class AppTheme {
+  static final Map<AppThemeKind, ThemeData> _cache = {};
+
   static ThemeData buildForId(String themeId) {
     final kind = AppThemeKind.fromId(themeId);
+    return _cache.putIfAbsent(kind, () => _createTheme(kind));
+  }
+
+  static ThemeData _createTheme(AppThemeKind kind) {
     final c = AppColors.forKind(kind);
     final isDark = kind.isDark;
     final isGlass = kind == AppThemeKind.modernGlass;

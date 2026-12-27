@@ -3,6 +3,27 @@ import 'package:flutter/services.dart';
 class HomeWidgetBridge {
   static const MethodChannel _channel = MethodChannel('com.jordiwallet.flutter/widget');
 
+  static void setQuickActionHandler(void Function(String action)? handler) {
+    if (handler == null) {
+      _channel.setMethodCallHandler(null);
+      return;
+    }
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onQuickAction' && call.arguments is String) {
+        handler(call.arguments as String);
+      }
+    });
+  }
+
+  static Future<String?> consumePendingQuickAction() async {
+    try {
+      final res = await _channel.invokeMethod<String>('consumeQuickAction');
+      return res;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> updateWidget({
     required String widgetStyle, // emerald | dark | light
     required String updatedAt,

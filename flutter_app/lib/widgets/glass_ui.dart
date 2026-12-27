@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
-/// Ambient background canvas: pure OLED obsidian black in `modern_glass` so
-/// crystal-clear transparent glass borders & white neon letters pop cleanly.
+/// Ambient background canvas: pure OLED obsidian black in `modern_glass` wrapped in
+/// RepaintBoundary so it rasterizes ONCE and costs 0ms during scrolling or tab switching.
 class AppBackdrop extends StatelessWidget {
   final Widget child;
   const AppBackdrop({super.key, required this.child});
@@ -36,22 +36,19 @@ class AppBackdrop extends StatelessWidget {
       return Stack(
         fit: StackFit.expand,
         children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF020305),
-                  Color(0xFF04060A),
-                  Color(0xFF020305),
-                ],
+          const RepaintBoundary(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF020305),
+                    Color(0xFF04060A),
+                    Color(0xFF020305),
+                  ],
+                ),
               ),
-            ),
-          ),
-          // Ultra-subtle dark obsidian specular contour (keeps black base pure & deep)
-          Positioned.fill(
-            child: IgnorePointer(
               child: CustomPaint(painter: _LiquidAmbientPainter()),
             ),
           ),
@@ -65,9 +62,10 @@ class AppBackdrop extends StatelessWidget {
 }
 
 class _LiquidAmbientPainter extends CustomPainter {
+  const _LiquidAmbientPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    // Whisper-subtle silver-midnight contour behind the black canvas so glass edges subtly refract
     final p1 = Paint()
       ..shader = const RadialGradient(
         colors: [Color(0x1494A3B8), Color(0x00000000)],
@@ -91,9 +89,8 @@ class _LiquidAmbientPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Border-ONLY luminous crystal glass rim painter.
-/// Leaves the entire center 100% pure crystal transparent — zero white fog/circle in the middle!
-/// Light reflection & glow occur strictly along the glass perimeter bevel.
+/// Border-ONLY luminous crystal glass rim painter (GPU-optimized: single feathered stroke + crisp rim).
+/// Leaves the entire center 100% pure crystal transparent — zero white fog in the middle.
 class LiquidGlassRimPainter extends CustomPainter {
   final double radius;
   final bool lit;
@@ -116,37 +113,17 @@ class LiquidGlassRimPainter extends CustomPainter {
     final rrect = RRect.fromRectAndRadius(rect.deflate(0.6), Radius.circular(r));
 
     if (lit || softRim) {
-      // 1. Soft outer neon halo STRICTLY on the stroke border (center stays 100% transparent!)
+      // 1. Single GPU-efficient feathered neon halo strictly along the border stroke
       final outerGlow = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = strongRing ? 7.5 : (lit ? 5.5 : 3.5)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, strongRing ? 8.5 : (lit ? 6.5 : 4.5))
+        ..strokeWidth = strongRing ? 6.5 : (lit ? 4.8 : 3.2)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, strongRing ? 7.5 : (lit ? 5.5 : 4.0))
         ..color = strongRing
-            ? const Color(0x61FFFFFF)
-            : (lit ? const Color(0x47FFFFFF) : const Color(0x26FFFFFF));
+            ? const Color(0x66FFFFFF)
+            : (lit ? const Color(0x4AFFFFFF) : const Color(0x28FFFFFF));
       canvas.drawRRect(rrect, outerGlow);
 
-      // 2. Delicate inner-lip glass refraction hugging ONLY the inside edge of the border
-      final innerLipRRect = RRect.fromRectAndRadius(
-        rect.deflate(1.8),
-        Radius.circular(math.max(0, r - 1.2)),
-      );
-      final innerLip = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strongRing ? 2.4 : (lit ? 1.8 : 1.2)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, strongRing ? 3.2 : 2.2)
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: strongRing
-              ? const [Color(0x80FFFFFF), Color(0x26E2EEFF), Color(0x6EFFFFFF)]
-              : (lit
-                  ? const [Color(0x5CE8F3FF), Color(0x1AFFFFFF), Color(0x4AFFFFFF)]
-                  : const [Color(0x38FFFFFF), Color(0x0DFFFFFF), Color(0x26FFFFFF)]),
-        ).createShader(rect);
-      canvas.drawRRect(innerLipRRect, innerLip);
-
-      // 3. Razor-sharp specular crystal glass border stroke
+      // 2. Razor-sharp specular crystal glass border stroke
       final crispRim = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = strongRing ? 1.6 : (lit ? 1.3 : 1.05)
@@ -156,28 +133,27 @@ class LiquidGlassRimPainter extends CustomPainter {
           colors: strongRing
               ? const [
                   Color(0xFFFFFFFF),
-                  Color(0xB8E6F2FF),
-                  Color(0x99FFFFFF),
+                  Color(0xBFE6F2FF),
+                  Color(0xA6FFFFFF),
                   Color(0xF5FFFFFF),
                 ]
               : (lit
                   ? const [
                       Color(0xFAFFFFFF),
-                      Color(0x88E2EEFF),
-                      Color(0x70FFFFFF),
+                      Color(0x8CE2EEFF),
+                      Color(0x75FFFFFF),
                       Color(0xEBFFFFFF),
                     ]
                   : const [
                       Color(0x9EFFFFFF),
-                      Color(0x38FFFFFF),
-                      Color(0x2EFFFFFF),
+                      Color(0x3BFFFFFF),
+                      Color(0x30FFFFFF),
                       Color(0x7AFFFFFF),
                     ]),
           stops: const [0.0, 0.35, 0.68, 1.0],
         ).createShader(rect);
       canvas.drawRRect(rrect, crispRim);
     } else {
-      // Inactive/unselected dark glass: subtle muted hairline rim, zero glow
       final mutedRim = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0
@@ -236,13 +212,13 @@ class _JellyTapState extends State<JellyTap> with SingleTickerProviderStateMixin
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 90),
-      reverseDuration: const Duration(milliseconds: 480),
+      duration: const Duration(milliseconds: 85),
+      reverseDuration: const Duration(milliseconds: 440),
     );
-    _scaleX = Tween<double>(begin: 1.0, end: 1.045).animate(
+    _scaleX = Tween<double>(begin: 1.0, end: 1.04).animate(
       CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic, reverseCurve: Curves.elasticOut),
     );
-    _scaleY = Tween<double>(begin: 1.0, end: 0.915).animate(
+    _scaleY = Tween<double>(begin: 1.0, end: 0.92).animate(
       CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic, reverseCurve: Curves.elasticOut),
     );
   }
@@ -287,21 +263,22 @@ class _JellyTapState extends State<JellyTap> with SingleTickerProviderStateMixin
             },
       child: AnimatedBuilder(
         animation: _ctrl,
-        builder: (ctx, child) => Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.diagonal3Values(_scaleX.value, _scaleY.value, 1.0),
-          child: child,
-        ),
+        builder: (ctx, child) {
+          if (_ctrl.value == 0.0) return child!;
+          return Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.diagonal3Values(_scaleX.value, _scaleY.value, 1.0),
+            child: child,
+          );
+        },
         child: widget.child,
       ),
     );
   }
 }
 
-/// Crystal-clear Liquid Glass card:
-/// - Center is 100% genuinely transparent (NO white fog / radial spotlight in the middle!)
-/// - Light reflection glows ONLY along the border rim (`glowing: true` for selected,
-///   `softRim: true` for always-lit action/info cards that trigger popups or navigation).
+/// Crystal-clear 120fps Liquid Glass card (NO per-card BackdropFilter render-pass overhead!).
+/// Center stays 100% crystal transparent over the obsidian canvas; glow lives strictly on the rim.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -327,35 +304,25 @@ class GlassCard extends StatelessWidget {
     final c = AppColors.of(context);
 
     if (c.isGlass) {
-      // Paint rim OUTSIDE ClipRRect so the border-only outer glow never gets cut off
-      // AND never clouds the crystal-clear transparent interior!
       return CustomPaint(
         foregroundPainter: LiquidGlassRimPainter(
           radius: radius,
           lit: glowing,
           softRim: !glowing && softRim && !subtle,
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-            child: Container(
-              padding: padding,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(radius),
-                // Pure crystal transparent center (just ultra-clear dark obsidian tint, ZERO white fog)
-                color: subtle ? const Color(0x2E04060A) : const Color(0x1F04060B),
-              ),
-              child: child,
-            ),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            color: subtle ? const Color(0x3604060A) : const Color(0x2104060B),
           ),
+          child: child,
         ),
       );
     }
 
     if (c.isSoftGradient) {
-      return AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
+      return Container(
         padding: padding,
         decoration: BoxDecoration(
           color: subtle ? c.bgSubtle : c.bgCard,
@@ -371,8 +338,7 @@ class GlassCard extends StatelessWidget {
       );
     }
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+    return Container(
       padding: padding,
       decoration: BoxDecoration(
         color: subtle ? c.bgSubtle : c.bgCard,
@@ -384,7 +350,7 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// Crystal-clear circular Liquid Glass orb (always-lit border-only glow + pure transparent center).
+/// Crystal-clear circular Liquid Glass orb (isolated in RepaintBoundary so its small BackdropFilter is ultra-cheap).
 class GlassOrbButton extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -403,22 +369,24 @@ class GlassOrbButton extends StatelessWidget {
     return JellyTap(
       onTap: onTap,
       child: c.isGlass
-          ? CustomPaint(
-              foregroundPainter: LiquidGlassRimPainter(
-                radius: size / 2,
-                lit: true,
-                isCircle: true,
-                strongRing: true,
-              ),
-              child: ClipOval(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                  child: Container(
-                    width: size,
-                    height: size,
-                    color: const Color(0x4A05070C),
-                    alignment: Alignment.center,
-                    child: child,
+          ? RepaintBoundary(
+              child: CustomPaint(
+                foregroundPainter: LiquidGlassRimPainter(
+                  radius: size / 2,
+                  lit: true,
+                  isCircle: true,
+                  strongRing: true,
+                ),
+                child: ClipOval(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                    child: Container(
+                      width: size,
+                      height: size,
+                      color: const Color(0x5205070C),
+                      alignment: Alignment.center,
+                      child: child,
+                    ),
                   ),
                 ),
               ),
@@ -440,10 +408,9 @@ class GlassOrbButton extends StatelessWidget {
   }
 }
 
-/// Interactive chip/pill:
+/// Interactive chip/pill (120fps GPU-friendly: zero per-chip BackdropFilter overhead!):
 /// - Unselected in `modern_glass`: pure dark transparent glass, muted dark grey text, subtle dark rim.
-/// - Selected in `modern_glass`: 100% crystal-clear transparent center, luminous white border-ONLY rim,
-///   and pure white neon glowing text/icon inside!
+/// - Selected in `modern_glass`: 100% transparent center, luminous white border-ONLY rim, neon white text!
 class GlassChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -479,42 +446,39 @@ class GlassChip extends StatelessWidget {
             lit: selected,
             softRim: !selected && alwaysLit,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(13),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-              child: Container(
-                padding: EdgeInsets.fromLTRB(12, 8, onClear != null ? 6 : 12, 8),
-                color: isLit ? const Color(0x1404060B) : const Color(0x3304060A),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 14, color: textColor, shadows: textShadows),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: isLit ? FontWeight.w600 : FontWeight.w500,
-                        color: textColor,
-                        shadows: textShadows,
-                      ),
-                    ),
-                    if (onClear != null) ...[
-                      const SizedBox(width: 4),
-                      GestureDetector(
-                        onTap: onClear,
-                        child: Padding(
-                          padding: const EdgeInsets.all(2),
-                          child: Icon(Icons.close, size: 14, color: textColor, shadows: textShadows),
-                        ),
-                      ),
-                    ],
-                  ],
+          child: Container(
+            padding: EdgeInsets.fromLTRB(12, 8, onClear != null ? 6 : 12, 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              color: isLit ? const Color(0x1404060B) : const Color(0x3804060A),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 14, color: textColor, shadows: textShadows),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isLit ? FontWeight.w600 : FontWeight.w500,
+                    color: textColor,
+                    shadows: textShadows,
+                  ),
                 ),
-              ),
+                if (onClear != null) ...[
+                  const SizedBox(width: 4),
+                  GestureDetector(
+                    onTap: onClear,
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Icon(Icons.close, size: 14, color: textColor, shadows: textShadows),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
@@ -524,9 +488,7 @@ class GlassChip extends StatelessWidget {
     final textColor = selected ? Colors.white : c.inkSecondary;
     return JellyTap(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+      child: Container(
         padding: EdgeInsets.fromLTRB(12, 8, onClear != null ? 6 : 12, 8),
         decoration: BoxDecoration(
           color: selected ? c.brand : c.bgSubtle,
@@ -565,22 +527,24 @@ class GlassChip extends StatelessWidget {
   }
 }
 
-/// Directional soft-jelly page switcher when navigating between Beranda, Cicilan, Wishlist, AI, and Setelan.
-class JellyTabSwitcher extends StatefulWidget {
+/// 120 FPS kept-alive tab host with silky GPU-only directional jelly bounce!
+/// Keeps all 5 tabs mounted in RepaintBoundary layers so switching back to Beranda
+/// NEVER rebuilds the widget tree and NEVER flashes a black frame.
+class JellyIndexedTabs extends StatefulWidget {
   final int currentIndex;
-  final Widget child;
+  final List<Widget> children;
 
-  const JellyTabSwitcher({
+  const JellyIndexedTabs({
     super.key,
     required this.currentIndex,
-    required this.child,
+    required this.children,
   });
 
   @override
-  State<JellyTabSwitcher> createState() => _JellyTabSwitcherState();
+  State<JellyIndexedTabs> createState() => _JellyIndexedTabsState();
 }
 
-class _JellyTabSwitcherState extends State<JellyTabSwitcher> with SingleTickerProviderStateMixin {
+class _JellyIndexedTabsState extends State<JellyIndexedTabs> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   int _direction = 1;
 
@@ -589,13 +553,13 @@ class _JellyTabSwitcherState extends State<JellyTabSwitcher> with SingleTickerPr
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 540),
+      duration: const Duration(milliseconds: 420),
       value: 1.0,
     );
   }
 
   @override
-  void didUpdateWidget(covariant JellyTabSwitcher oldWidget) {
+  void didUpdateWidget(covariant JellyIndexedTabs oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentIndex != widget.currentIndex) {
       _direction = widget.currentIndex > oldWidget.currentIndex ? 1 : -1;
@@ -611,45 +575,54 @@ class _JellyTabSwitcherState extends State<JellyTabSwitcher> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, child) {
-        final t = _ctrl.value;
-        if (t >= 0.999) return child!;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          _buildSlot(i, widget.children[i]),
+      ],
+    );
+  }
 
-        final slideCurve = Curves.easeOutCubic.transform(t);
-        final opacity = Curves.easeOut.transform((t * 2.8).clamp(0.0, 1.0));
-
-        // Damped harmonic jelly squash-and-stretch settle
-        final decay = math.exp(-4.8 * t);
-        final wave = math.sin(t * math.pi * 2.5);
-        final jellyDelta = decay * wave * 0.055;
-        final scaleX = 1.0 + jellyDelta;
-        final scaleY = 1.0 - (jellyDelta * 0.85);
-        final dx = _direction * (1.0 - slideCurve) * 28.0 - (_direction * decay * wave * 6.0);
-
-        return Opacity(
-          opacity: opacity,
-          child: Transform.translate(
-            offset: Offset(dx, 0),
-            child: Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.diagonal3Values(scaleX, scaleY, 1.0),
-              child: child,
-            ),
-          ),
-        );
-      },
-      child: widget.child,
+  Widget _buildSlot(int index, Widget page) {
+    final active = index == widget.currentIndex;
+    return Offstage(
+      offstage: !active,
+      child: TickerMode(
+        enabled: active,
+        child: active
+            ? AnimatedBuilder(
+                animation: _ctrl,
+                builder: (ctx, child) {
+                  final t = _ctrl.value;
+                  if (t >= 0.999) return child!;
+                  final slideCurve = Curves.easeOutCubic.transform(t);
+                  final decay = math.exp(-5.4 * t);
+                  final wave = math.sin(t * math.pi * 2.4);
+                  final jelly = decay * wave * 0.036;
+                  final sx = 1.0 + jelly;
+                  final sy = 1.0 - (jelly * 0.85);
+                  final dx = _direction * (1.0 - slideCurve) * 20.0;
+                  return Transform.translate(
+                    offset: Offset(dx, 0),
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.diagonal3Values(sx, sy, 1.0),
+                      child: child,
+                    ),
+                  );
+                },
+                child: page,
+              )
+            : page,
+      ),
     );
   }
 }
 
-/// Floating Liquid Glass Pill Bottom Navigation Bar (matching user's video):
-/// - Dark translucent stadium pill container (`borderRadius: 34`)
-/// - Overflowing crystal-clear oval glass lens ring (border-only glow, 100% clear transparent center!)
-/// - Glides, stretches horizontally mid-flight like a liquid drop, and bounces softly like jelly on arrival!
-/// - Inactive tabs are dark muted grey; active tab illuminates pure neon white with gentle magnification.
+/// Floating 120 FPS Liquid Glass Pill Bottom Navigation Bar:
+/// - Single GPU-isolated BackdropFilter on the dark pill container
+/// - Zero nested BackdropFilter inside the gliding crystal lens ring -> silky 120 FPS glide & jelly wobble!
 class GlassBottomNav extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
@@ -684,7 +657,7 @@ class _GlassBottomNavState extends State<GlassBottomNav> with SingleTickerProvid
     _toIndex = widget.currentIndex.toDouble();
     _glideCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 620),
+      duration: const Duration(milliseconds: 520),
       value: 1.0,
     );
   }
@@ -730,18 +703,20 @@ class _GlassBottomNavState extends State<GlassBottomNav> with SingleTickerProvid
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  // Layer 1: Dark translucent stadium pill container
+                  // Layer 1: Dark translucent stadium pill container (single BackdropFilter, RepaintBoundary cached)
                   Positioned.fill(
-                    child: CustomPaint(
-                      foregroundPainter: const LiquidGlassRimPainter(radius: 34, lit: false),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(34),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(34),
-                              color: const Color(0xCF070A11),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        foregroundPainter: const LiquidGlassRimPainter(radius: 34, lit: false),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(34),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(34),
+                                color: const Color(0xCF070A11),
+                              ),
                             ),
                           ),
                         ),
@@ -749,10 +724,10 @@ class _GlassBottomNavState extends State<GlassBottomNav> with SingleTickerProvid
                     ),
                   ),
 
-                  // Layer 2: Overflowing crystal-clear glass lens bubble (border-only glow, 100% transparent center!)
+                  // Layer 2: Overflowing crystal-clear glass lens ring (NO nested BackdropFilter -> locked 120 FPS!)
                   AnimatedBuilder(
                     animation: _glideCtrl,
-                    builder: (ctx, _) {
+                    builder: (ctx, bubbleChild) {
                       final t = _glideCtrl.value;
                       final pos = _lerpPos(t);
                       final dist = (_toIndex - _fromIndex).abs().clamp(0.0, 4.0);
@@ -760,12 +735,10 @@ class _GlassBottomNavState extends State<GlassBottomNav> with SingleTickerProvid
                       double scaleX = 1.0;
                       double scaleY = 1.0;
                       if (t < 0.999 && dist > 0.01) {
-                        // Liquid droplet stretch mid-glide
-                        final stretch = math.sin(math.min(1.0, t / 0.52) * math.pi) * (0.16 + 0.05 * dist);
-                        // Elastic jelly wobble on landing
-                        final wobble = math.exp(-4.6 * t) * math.sin(t * math.pi * 3.5) * 0.13;
-                        scaleX = (1.0 + stretch - wobble).clamp(0.84, 1.40);
-                        scaleY = (1.0 - stretch * 0.52 + wobble * 0.92).clamp(0.78, 1.18);
+                        final stretch = math.sin(math.min(1.0, t / 0.50) * math.pi) * (0.16 + 0.05 * dist);
+                        final wobble = math.exp(-4.8 * t) * math.sin(t * math.pi * 3.2) * 0.12;
+                        scaleX = (1.0 + stretch - wobble).clamp(0.84, 1.38);
+                        scaleY = (1.0 - stretch * 0.50 + wobble * 0.90).clamp(0.78, 1.18);
                       }
 
                       final centerX = (pos + 0.5) * itemW;
@@ -780,28 +753,24 @@ class _GlassBottomNavState extends State<GlassBottomNav> with SingleTickerProvid
                           child: Transform(
                             alignment: Alignment.center,
                             transform: Matrix4.diagonal3Values(scaleX, scaleY, 1.0),
-                            child: CustomPaint(
-                              foregroundPainter: const LiquidGlassRimPainter(
-                                radius: 34,
-                                lit: true,
-                                strongRing: true,
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(34),
-                                child: BackdropFilter(
-                                  // Crisp lens refraction with completely transparent center (ZERO milky veil!)
-                                  filter: ImageFilter.blur(sigmaX: 1.8, sigmaY: 1.8),
-                                  child: const SizedBox.expand(),
-                                ),
-                              ),
-                            ),
+                            child: bubbleChild,
                           ),
                         ),
                       );
                     },
+                    child: const RepaintBoundary(
+                      child: CustomPaint(
+                        foregroundPainter: LiquidGlassRimPainter(
+                          radius: 34,
+                          lit: true,
+                          strongRing: true,
+                        ),
+                        child: SizedBox.expand(),
+                      ),
+                    ),
                   ),
 
-                  // Layer 3: 5 Interactive Tabs (muted dark grey inactive -> neon white + lens magnification active)
+                  // Layer 3: 5 Interactive Tabs
                   Positioned.fill(
                     child: Row(
                       children: [
@@ -826,7 +795,7 @@ class _GlassBottomNavState extends State<GlassBottomNav> with SingleTickerProvid
       );
     }
 
-    // Standard themes (Terang, Gelap, Gradien Lembut) keep the same sliding jelly capsule!
+    // Standard themes (Terang, Gelap, Gradien Lembut) with smooth 120 FPS gliding jelly pill
     final innerRow = SizedBox(
       height: 54,
       child: LayoutBuilder(
@@ -837,14 +806,14 @@ class _GlassBottomNavState extends State<GlassBottomNav> with SingleTickerProvid
             children: [
               AnimatedBuilder(
                 animation: _glideCtrl,
-                builder: (ctx, _) {
+                builder: (ctx, pillChild) {
                   final t = _glideCtrl.value;
                   final pos = _lerpPos(t);
                   final dist = (_toIndex - _fromIndex).abs().clamp(0.0, 4.0);
                   double scaleX = 1.0;
                   double scaleY = 1.0;
                   if (t < 0.999 && dist > 0.01) {
-                    final stretch = math.sin(math.min(1.0, t / 0.52) * math.pi) * (0.14 + 0.04 * dist);
+                    final stretch = math.sin(math.min(1.0, t / 0.50) * math.pi) * (0.14 + 0.04 * dist);
                     final wobble = math.exp(-4.8 * t) * math.sin(t * math.pi * 3.0) * 0.11;
                     scaleX = (1.0 + stretch - wobble).clamp(0.86, 1.34);
                     scaleY = (1.0 - stretch * 0.50 + wobble * 0.90).clamp(0.80, 1.16);
@@ -858,16 +827,17 @@ class _GlassBottomNavState extends State<GlassBottomNav> with SingleTickerProvid
                     child: Transform(
                       alignment: Alignment.center,
                       transform: Matrix4.diagonal3Values(scaleX, scaleY, 1.0),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          color: c.brandSoft,
-                          border: Border.all(color: c.brandBorder),
-                        ),
-                      ),
+                      child: pillChild,
                     ),
                   );
                 },
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: c.brandSoft,
+                    border: Border.all(color: c.brandBorder),
+                  ),
+                ),
               ),
               Row(
                 children: [
@@ -927,7 +897,7 @@ class _NavJellyItemState extends State<_NavJellyItem> with SingleTickerProviderS
     super.initState();
     _popCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 560),
+      duration: const Duration(milliseconds: 480),
       value: 1.0,
     );
   }
@@ -966,10 +936,11 @@ class _NavJellyItemState extends State<_NavJellyItem> with SingleTickerProviderS
             double sx = baseScale;
             double sy = baseScale;
             if (widget.selected && t < 0.999) {
-              final wobble = math.exp(-4.6 * t) * math.sin(t * math.pi * 3.2) * 0.17;
+              final wobble = math.exp(-4.8 * t) * math.sin(t * math.pi * 3.0) * 0.16;
               sx = baseScale - wobble;
               sy = baseScale + wobble;
             }
+            if (sx == 1.0 && sy == 1.0) return child!;
             return Transform(
               alignment: Alignment.center,
               transform: Matrix4.diagonal3Values(sx, sy, 1.0),

@@ -137,12 +137,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Widget layar utama', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
-                  TonePill(text: 'Auto-slide 5 dtk', bg: c.brandSoft, border: c.brandBorder, fg: c.brandInk),
+                  TonePill(text: 'Carousel 4 slide', bg: c.brandSoft, border: c.brandBorder, fg: c.brandInk),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                'Berganti otomatis setiap 5 detik antar 4 slide (Saldo, 4 Favorit, Cicilan, Arus Kas) dan tetap bisa digeser manual lewat tombol ‹ / › di widget.',
+                'Geser manual antar 4 slide (Saldo, 4 Favorit, Cicilan, Arus Kas) lewat tombol ‹ / ›, atau tekan + di widget untuk sub-menu catatan cepat (Pengeluaran, Pemasukan, Tambah Saldo).',
                 style: TextStyle(fontSize: 12, height: 1.4, color: c.inkSecondary),
               ),
               const SizedBox(height: 12),
