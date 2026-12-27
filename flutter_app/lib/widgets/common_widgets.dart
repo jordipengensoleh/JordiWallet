@@ -292,6 +292,19 @@ class SelectableCardBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    if (c.isGlass) {
+      return JellyTap(
+        onTap: onTap,
+        child: GlassCard(
+          padding: padding,
+          radius: 13,
+          glowing: selected,
+          subtle: !selected,
+          blurSigma: 6,
+          child: child,
+        ),
+      );
+    }
     return JellyTap(
       onTap: onTap,
       child: AnimatedContainer(
@@ -299,21 +312,12 @@ class SelectableCardBox extends StatelessWidget {
         curve: Curves.easeOutCubic,
         padding: padding,
         decoration: BoxDecoration(
-          color: c.isGlass
-              ? (selected ? const Color(0x36FFFFFF) : const Color(0x59141822))
-              : (selected ? c.brandSoft : c.bgCard),
+          color: selected ? c.brandSoft : c.bgCard,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: c.isGlass
-                ? (selected ? const Color(0xCCFFFFFF) : const Color(0x2EFFFFFF))
-                : (selected ? c.brand : c.borderStrong),
+            color: selected ? c.brand : c.borderStrong,
             width: selected ? 1.4 : 1,
           ),
-          boxShadow: (c.isGlass && selected)
-              ? const [
-                  BoxShadow(color: Color(0x40FFFFFF), blurRadius: 16, spreadRadius: 0),
-                ]
-              : null,
         ),
         child: child,
       ),

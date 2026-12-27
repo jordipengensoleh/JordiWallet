@@ -270,19 +270,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              JellyTap(
+              GlassOrbButton(
+                size: 44,
                 onTap: s.isAiLoading ? null : () => _send(_inputCtrl.text),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: c.isGlass ? const Color(0x38FFFFFF) : const Color(0xFF0B6E4F),
-                    borderRadius: BorderRadius.circular(c.isGlass ? 22 : 12),
-                    border: c.isGlass ? Border.all(color: const Color(0x99FFFFFF)) : null,
-                    boxShadow: c.isGlass ? const [BoxShadow(color: Color(0x38FFFFFF), blurRadius: 14)] : null,
-                  ),
-                  child: Icon(Icons.send, size: 18, color: Colors.white, shadows: c.isGlass ? c.activeNeonShadows : null),
-                ),
+                child: Icon(Icons.send, size: 18, color: Colors.white, shadows: c.isGlass ? c.activeNeonShadows : null),
               ),
             ],
           ),

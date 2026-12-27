@@ -84,9 +84,16 @@ class AppColors extends ThemeExtension<AppColors> {
 
   List<Shadow> get activeNeonShadows => isGlass
       ? const [
-          Shadow(color: Color(0xF0FFFFFF), blurRadius: 8),
-          Shadow(color: Color(0xA6E0F2FE), blurRadius: 18),
-          Shadow(color: Color(0x66FFFFFF), blurRadius: 30),
+          Shadow(color: Color(0x6BFFFFFF), blurRadius: 6),
+          Shadow(color: Color(0x42FFFFFF), blurRadius: 16),
+          Shadow(color: Color(0x21DBEAFE), blurRadius: 30),
+        ]
+      : const [];
+
+  List<Shadow> get softNeonShadows => isGlass
+      ? const [
+          Shadow(color: Color(0x4DFFFFFF), blurRadius: 8),
+          Shadow(color: Color(0x24E2EEFF), blurRadius: 22),
         ]
       : const [];
 
@@ -304,15 +311,15 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: isGlass ? const Color(0x38FFFFFF) : (kind == AppThemeKind.softGradient ? const Color(0xFF1A7F64) : const Color(0xFF0B6E4F)),
+          backgroundColor: isGlass ? const Color(0x52121826) : (kind == AppThemeKind.softGradient ? const Color(0xFF1A7F64) : const Color(0xFF0B6E4F)),
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 44),
-          side: isGlass ? const BorderSide(color: Color(0x66FFFFFF)) : BorderSide.none,
+          side: isGlass ? const BorderSide(color: Color(0x80FFFFFF), width: 1.0) : BorderSide.none,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isGlass ? 14 : 12)),
           textStyle: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            shadows: isGlass ? c.activeNeonShadows : null,
+            shadows: isGlass ? c.softNeonShadows : null,
           ),
           elevation: 0,
         ),

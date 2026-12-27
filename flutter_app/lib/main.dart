@@ -111,8 +111,8 @@ class _MainShellState extends State<_MainShell> {
                 flexibleSpace: c.isGlass
                     ? ClipRect(
                         child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                          child: Container(color: const Color(0x66090C12)),
+                          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                          child: Container(color: const Color(0x52060910)),
                         ),
                       )
                     : null,
@@ -123,7 +123,7 @@ class _MainShellState extends State<_MainShell> {
                       titles[_index],
                       style: TextStyle(
                         color: c.inkPrimary,
-                        shadows: c.isGlass ? const [Shadow(color: Color(0x66FFFFFF), blurRadius: 8)] : null,
+                        shadows: c.isGlass ? c.softNeonShadows : null,
                       ),
                     ),
                     if (_index == 0)
@@ -151,60 +151,20 @@ class _MainShellState extends State<_MainShell> {
         body: SafeArea(
           top: _index == 3,
           bottom: false,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            switchInCurve: Curves.easeOutBack,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) {
-              return FadeTransition(
-                opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.965, end: 1.0).animate(animation),
-                  child: child,
-                ),
-              );
-            },
+          child: JellyTabSwitcher(
+            currentIndex: _index,
             child: currentScreen,
           ),
         ),
         floatingActionButton: _index == 0
-            ? JellyTap(
+            ? GlassOrbButton(
                 onTap: () => showExpenseSheet(context, widget.store),
-                child: c.isGlass
-                    ? ClipOval(
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                          child: Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0x52FFFFFF), Color(0x21FFFFFF), Color(0x260F172A)],
-                              ),
-                              border: Border.all(color: const Color(0xB3FFFFFF), width: 1.25),
-                              boxShadow: const [
-                                BoxShadow(color: Color(0x47FFFFFF), blurRadius: 18),
-                              ],
-                            ),
-                            child: Icon(Icons.add, color: Colors.white, size: 24, shadows: c.activeNeonShadows),
-                          ),
-                        ),
-                      )
-                    : Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: c.brand,
-                          shape: BoxShape.circle,
-                          boxShadow: const [
-                            BoxShadow(color: Color(0x400A5C44), blurRadius: 14, offset: Offset(0, 6)),
-                          ],
-                        ),
-                        child: const Icon(Icons.add, color: Colors.white, size: 24),
-                      ),
+                child: Icon(
+                  Icons.add,
+                  color: Colors.white,
+                  size: 24,
+                  shadows: c.isGlass ? c.activeNeonShadows : null,
+                ),
               )
             : null,
         bottomNavigationBar: GlassBottomNav(

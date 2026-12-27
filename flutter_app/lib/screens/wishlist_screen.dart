@@ -171,19 +171,22 @@ class _WishlistScreenState extends State<WishlistScreen> {
       child: JellyTap(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutBack,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
           height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active
-                ? (c.isGlass ? const Color(0x38FFFFFF) : c.brand)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            border: active && c.isGlass ? Border.all(color: const Color(0xB3FFFFFF)) : null,
-            boxShadow: active && c.isGlass
-                ? const [BoxShadow(color: Color(0x40FFFFFF), blurRadius: 14)]
+            color: active && !c.isGlass ? c.brand : Colors.transparent,
+            gradient: active && c.isGlass
+                ? const RadialGradient(
+                    center: Alignment.center,
+                    radius: 1.05,
+                    colors: [Color(0x2BFFFFFF), Color(0x12E2EEFF), Color(0x260A0E18)],
+                    stops: [0.0, 0.5, 1.0],
+                  )
                 : null,
+            borderRadius: BorderRadius.circular(9),
+            border: active && c.isGlass ? Border.all(color: const Color(0x99FFFFFF), width: 1.0) : null,
           ),
           child: Text(
             text,

@@ -70,7 +70,7 @@ class WalletDetailScreen extends StatelessWidget {
                           fontSize: 24,
                           fontWeight: FontWeight.w600,
                           color: c.isGlass ? Colors.white : c.inkPrimary,
-                          shadows: c.isGlass ? c.activeNeonShadows : null,
+                          shadows: c.isGlass ? c.softNeonShadows : null,
                         ),
                       ),
                       if (isSavings) ...[
