@@ -1384,37 +1384,90 @@
                 </div>
 
                 <!-- Gemini API Key -->
-                <div class="surface-subtle rounded-xl p-4 space-y-2.5">
+                <div class="surface-subtle rounded-xl p-4 space-y-3">
                     <div class="flex items-center justify-between gap-2">
-                        <h4 class="font-extrabold ink-primary flex items-center gap-1.5">
+                        <h4 class="font-semibold ink-primary flex items-center gap-2">
                             <i class="fa-solid fa-key ink-amber" aria-hidden="true"></i>
                             <span>Gemini API Key</span>
                         </h4>
-                        <span id="settingsApiKeyBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md surface-card ink-secondary">Belum Diisi</span>
+                        <span id="settingsApiKeyBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-md surface-card ink-secondary">Belum Diisi</span>
                     </div>
                     <p class="ink-secondary leading-relaxed text-[11px]">
                         Tempel API Key gratis dari aistudio.google.com agar Asisten AI bisa membaca saldo semua dompet, tabungan, dan cicilanmu.
                     </p>
                     <div class="relative">
                         <label for="settingsGeminiApiKeyInput" class="sr-only">Gemini API Key</label>
-                        <input type="password" id="settingsGeminiApiKeyInput" placeholder="AIzaSy..." class="w-full input-field rounded-xl pl-3.5 pr-11 py-2.5 text-xs">
+                        <input type="password" id="settingsGeminiApiKeyInput" placeholder="AIzaSy..." class="w-full input-field rounded-xl pl-3 pr-10 py-2.5 text-xs">
                         <button type="button" onclick="toggleApiKeyVisibility('settingsGeminiApiKeyInput', 'settingsKeyEyeIcon')" aria-label="Tampilkan atau sembunyikan API Key" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center ink-secondary">
                             <i class="fa-solid fa-eye" id="settingsKeyEyeIcon" aria-hidden="true"></i>
                         </button>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <label for="settingsGeminiModelSelect" class="sr-only">Model Gemini</label>
-                        <select id="settingsGeminiModelSelect" class="input-field rounded-xl px-2.5 py-2.5 text-xs font-semibold flex-1 min-w-0">
-                            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-                            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-                            <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
-                            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
-                            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Preview)</option>
-                            <option value="auto">Otomatis (Fallback)</option>
-                        </select>
-                        <button type="button" onclick="saveGeminiConfigFromSettings()" class="min-h-[40px] px-3.5 py-2 rounded-xl btn-primary font-bold text-xs shrink-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="surface-card rounded-xl px-3 py-2 text-xs flex-1 min-w-0 flex items-center justify-between gap-2">
+                            <span class="ink-secondary">Model aktif</span>
+                            <span class="font-semibold ink-primary truncate">Gemini 3.8 Flash</span>
+                        </div>
+                        <button type="button" onclick="saveGeminiConfigFromSettings()" class="min-h-[40px] px-4 py-2 rounded-xl btn-primary font-semibold text-xs shrink-0">
                             Simpan
                         </button>
+                    </div>
+                </div>
+
+                <!-- Backup Otomatis Cloud (Supabase) -->
+                <div class="surface-subtle rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-semibold ink-primary flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-arrow-up ink-brand" aria-hidden="true"></i>
+                            <span>Backup cloud otomatis</span>
+                        </h4>
+                        <span id="sbStatusBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-md surface-card ink-secondary">Belum masuk</span>
+                    </div>
+                    <p class="text-[11px] ink-secondary leading-relaxed" id="sbStatusSubtitle">
+                        Masuk dengan akun pribadi untuk sinkronisasi otomatis ke Supabase setiap kali data berubah.
+                    </p>
+
+                    <div id="sbAuthFormBox" class="space-y-2">
+                        <div>
+                            <label for="sbEmailInput" class="sr-only">Email akun backup</label>
+                            <input type="email" id="sbEmailInput" autocomplete="email" placeholder="Email akun backup" class="w-full input-field rounded-xl px-3 py-2.5 text-xs">
+                        </div>
+                        <div class="relative">
+                            <label for="sbPasswordInput" class="sr-only">Kata sandi</label>
+                            <input type="password" id="sbPasswordInput" autocomplete="current-password" placeholder="Kata sandi (minimal 6 karakter)" class="w-full input-field rounded-xl pl-3 pr-10 py-2.5 text-xs">
+                            <button type="button" onclick="toggleApiKeyVisibility('sbPasswordInput', 'sbPassEyeIcon')" aria-label="Tampilkan atau sembunyikan kata sandi" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center ink-secondary">
+                                <i class="fa-solid fa-eye text-xs" id="sbPassEyeIcon" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button" id="sbSignInBtn" onclick="handleSupabaseSignIn()" class="min-h-[40px] py-2 rounded-xl btn-primary font-semibold text-xs">
+                                Masuk
+                            </button>
+                            <button type="button" id="sbSignUpBtn" onclick="handleSupabaseSignUp()" class="min-h-[40px] py-2 rounded-xl btn-secondary font-medium text-xs">
+                                Daftar akun
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="sbConnectedBox" class="hidden space-y-3">
+                        <div class="surface-card rounded-xl p-3 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold ink-primary truncate" id="sbUserEmailText">-</span>
+                                <button type="button" onclick="handleSupabaseSignOut()" class="text-[11px] font-medium ink-danger underline shrink-0">Keluar</button>
+                            </div>
+                            <p class="text-[11px] ink-secondary tabular-nums" id="sbLastBackupText">Belum pernah backup</p>
+                        </div>
+                        <label class="flex items-center justify-between gap-2 cursor-pointer">
+                            <span class="text-xs font-medium ink-primary">Backup otomatis saat data berubah</span>
+                            <input type="checkbox" id="sbAutoBackupToggle" onchange="toggleSupabaseAutoBackup(this.checked)" class="w-4 h-4 accent-emerald-700 shrink-0">
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="sbSyncNowBtn" onclick="pushBackupToSupabase(false)" class="min-h-[40px] py-2 rounded-xl btn-primary font-semibold text-xs">
+                                Backup sekarang
+                            </button>
+                            <button type="button" id="sbRestoreBtn" onclick="restoreBackupFromSupabase()" class="min-h-[40px] py-2 rounded-xl btn-secondary font-medium text-xs">
+                                Pulihkan cloud
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -1474,49 +1527,69 @@
                 </button>
             </div>
 
-            <form id="topupForm" onsubmit="handleSaveTopup(event)" class="p-5 space-y-4 overflow-y-auto">
+            <form id="topupForm" onsubmit="handleSaveTopup(event)" class="p-4 space-y-4 overflow-y-auto">
+                <fieldset>
+                    <legend class="text-xs font-medium ink-secondary mb-2">1. Jenis pemasukan</legend>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label>
+                            <input type="radio" name="topupIncomeType" value="utama" checked class="peer sr-only">
+                            <div class="wallet-radio-box p-3 rounded-xl">
+                                <span class="text-xs font-semibold block">Utama</span>
+                                <span class="text-[11px] ink-secondary block mt-1">Gaji atau pemasukan rutin</span>
+                            </div>
+                        </label>
+                        <label>
+                            <input type="radio" name="topupIncomeType" value="pasif" class="peer sr-only">
+                            <div class="wallet-radio-box p-3 rounded-xl">
+                                <span class="text-xs font-semibold block">Pasif</span>
+                                <span class="text-[11px] ink-secondary block mt-1">Bonus, sampingan, hadiah</span>
+                            </div>
+                        </label>
+                    </div>
+                </fieldset>
+
                 <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-bold ink-secondary">1. Pilih Dompet Tujuan</span>
-                        <button type="button" onclick="closeModal('topupModal'); openWalletManagerModal('catalog');" class="text-xs font-bold ink-brand underline">+ Tambah Dompet</button>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-medium ink-secondary">2. Pilih dompet tujuan</span>
+                        <button type="button" onclick="closeModal('topupModal'); openWalletManagerModal('catalog');" class="text-xs font-medium ink-brand underline">Tambah dompet</button>
                     </div>
                     <div id="topupWalletPicker" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto pr-0.5"></div>
                 </div>
 
-                <div class="surface-subtle p-3 rounded-xl flex items-center justify-between text-xs">
+                <div class="surface-subtle p-3 rounded-xl flex items-center justify-between gap-2 text-xs">
                     <span class="ink-secondary">Saldo saat ini</span>
-                    <span class="font-extrabold ink-primary tabular-nums text-sm" id="topupTargetBalText">Rp 0</span>
+                    <span class="font-semibold ink-primary tabular-nums text-sm" id="topupTargetBalText">Rp 0</span>
                 </div>
 
                 <div>
-                    <label for="topupAmountInput" class="block text-xs font-bold ink-secondary mb-1.5">2. Nominal Ditambahkan (Rp)</label>
+                    <label for="topupAmountInput" class="block text-xs font-medium ink-secondary mb-1.5">3. Nominal ditambahkan (Rp)</label>
                     <div class="relative">
-                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 ink-secondary font-bold text-sm">Rp</span>
-                        <input type="text" id="topupAmountInput" inputmode="numeric" required placeholder="0" oninput="formatRupiahInput(this); previewTopupResult();" class="w-full input-field rounded-xl pl-10 pr-4 py-3 text-lg font-extrabold tabular-nums">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 ink-secondary font-medium text-sm">Rp</span>
+                        <input type="text" id="topupAmountInput" inputmode="numeric" required placeholder="0" oninput="formatRupiahInput(this); previewTopupResult();" class="w-full input-field rounded-xl pl-10 pr-4 py-3 text-lg font-semibold tabular-nums">
                     </div>
-                    <div class="grid grid-cols-4 gap-1.5 mt-2">
-                        <button type="button" onclick="setTopupPreset(50000)" class="min-h-[36px] rounded-lg btn-secondary text-xs font-bold">+50rb</button>
-                        <button type="button" onclick="setTopupPreset(100000)" class="min-h-[36px] rounded-lg btn-secondary text-xs font-bold">+100rb</button>
-                        <button type="button" onclick="setTopupPreset(500000)" class="min-h-[36px] rounded-lg btn-secondary text-xs font-bold">+500rb</button>
-                        <button type="button" onclick="setTopupPreset(1000000)" class="min-h-[36px] rounded-lg btn-secondary text-xs font-bold">+1 Jt</button>
+                    <div class="grid grid-cols-4 gap-2 mt-2">
+                        <button type="button" onclick="setTopupPreset(50000)" class="min-h-[36px] rounded-lg btn-secondary text-xs font-medium tabular-nums">+50rb</button>
+                        <button type="button" onclick="setTopupPreset(100000)" class="min-h-[36px] rounded-lg btn-secondary text-xs font-medium tabular-nums">+100rb</button>
+                        <button type="button" onclick="setTopupPreset(500000)" class="min-h-[36px] rounded-lg btn-secondary text-xs font-medium tabular-nums">+500rb</button>
+                        <button type="button" onclick="setTopupPreset(1000000)" class="min-h-[36px] rounded-lg btn-secondary text-xs font-medium tabular-nums">+1 jt</button>
                     </div>
                 </div>
 
-                <div class="tone-brand p-3.5 rounded-xl flex items-center justify-between gap-2">
+                <div class="tone-brand p-3 rounded-xl flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <span class="text-[11px] font-bold block">Estimasi Saldo Akhir</span>
+                        <span class="text-[11px] font-medium block">Estimasi saldo akhir</span>
                         <span class="text-xs font-semibold truncate block" id="topupPreviewWalletName">Uang Cash</span>
                     </div>
-                    <span class="text-base font-extrabold tabular-nums shrink-0" id="topupEstimatedTotal">Rp 0</span>
+                    <span class="text-base font-semibold tabular-nums shrink-0" id="topupEstimatedTotal">Rp 0</span>
                 </div>
 
                 <div>
-                    <label for="topupNoteInput" class="block text-xs font-bold ink-secondary mb-1.5">3. Keterangan (Opsional)</label>
-                    <input type="text" id="topupNoteInput" placeholder="Contoh: Saldo awal, Setor tunai, Top up" class="w-full input-field rounded-xl px-3.5 py-2.5 text-xs">
+                    <label for="topupNoteInput" class="block text-xs font-medium ink-secondary mb-1.5">4. Keterangan (opsional)</label>
+                    <input type="text" id="topupNoteInput" placeholder="Saldo awal, setor tunai, bonus" class="w-full input-field rounded-xl px-3 py-2.5 text-xs">
                 </div>
 
-                <button type="submit" class="w-full min-h-[46px] py-3 rounded-xl btn-primary font-extrabold text-sm">
-                    Simpan &amp; Tambahkan Saldo
+                <button type="submit" class="w-full min-h-[44px] py-3 rounded-xl btn-primary font-semibold text-sm">
+                    Simpan saldo
                 </button>
             </form>
         </div>
@@ -2007,10 +2080,6 @@
 
             <!-- Live Financial Context Strip -->
             <div class="px-4 py-2.5 surface-subtle border-b shrink-0 space-y-2" style="border-color: var(--border);">
-                <div class="flex items-center justify-between gap-2">
-                    <label for="aiModalModelSelect" class="text-[11px] font-bold ink-secondary shrink-0">Model AI</label>
-                    <select id="aiModalModelSelect" onchange="handleAiModelChange(this.value)" class="input-field rounded-lg px-2 py-1 text-[11px] font-semibold min-w-0 flex-1 max-w-[230px]"></select>
-                </div>
                 <div class="grid grid-cols-3 gap-1.5 text-[11px]">
                     <div class="surface-card px-2.5 py-1.5 rounded-lg">
                         <span class="ink-secondary block">Siap Pakai</span>
@@ -2035,13 +2104,24 @@
             <div id="aiChatMessagesContainer" class="flex-1 p-4 overflow-y-auto space-y-3 text-xs"></div>
 
             <!-- Quick Prompts -->
-            <div class="px-3 py-2 surface-subtle border-t shrink-0" style="border-color: var(--border);">
+            <div class="px-3 py-2 surface-subtle border-t shrink-0 select-none" style="border-color: var(--border);">
                 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                     <button type="button" onclick="sendQuickAiPrompt('Analisis kondisi keuanganku saat ini di semua bank dan e-wallet, apakah sudah sehat atau terlalu boros?')" class="min-h-[36px] py-1.5 px-3 rounded-lg btn-secondary text-xs font-semibold whitespace-nowrap">Analisis Keuangan</button>
                     <button type="button" onclick="sendQuickAiPrompt('Bantu aku membagi alokasi gaji ke dompet-dompet aktif, tabungan bulanan, dan cicilan bulan ini.')" class="min-h-[36px] py-1.5 px-3 rounded-lg btn-secondary text-xs font-semibold whitespace-nowrap">Alokasi Gaji</button>
                     <button type="button" onclick="sendQuickAiPrompt('Cek cicilan dan paylater aku. Apakah masih sehat dibanding pemasukan dan gimana strategi biar cepat lunas?')" class="min-h-[36px] py-1.5 px-3 rounded-lg btn-secondary text-xs font-semibold whitespace-nowrap">Cek Cicilanku</button>
                     <button type="button" onclick="sendQuickAiPrompt('Berdasarkan dana siap pakai dan target tabungan sekarang, wishlist mana yang aman untuk dibeli?')" class="min-h-[36px] py-1.5 px-3 rounded-lg btn-secondary text-xs font-semibold whitespace-nowrap">Wishlist Aman?</button>
                 </div>
+            </div>
+
+            <!-- Active Reply Preview Bar -->
+            <div id="aiReplyPreviewBar" class="hidden px-4 py-2 surface-subtle border-t flex items-center justify-between gap-2 shrink-0 select-none" style="border-color: var(--border);">
+                <div class="min-w-0 flex-1 pl-2.5 border-l-2" style="border-color: var(--brand);">
+                    <span class="text-[11px] font-semibold ink-brand block" id="aiReplyPreviewRole">Membalas Asisten AI</span>
+                    <span class="text-xs ink-secondary block truncate" id="aiReplyPreviewText"></span>
+                </div>
+                <button type="button" onclick="clearAiReplyTarget()" aria-label="Batalkan balasan" class="min-w-[32px] min-h-[32px] rounded-lg btn-secondary flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                </button>
             </div>
 
             <form onsubmit="handleSendAiChat(event)" class="p-3 surface-header border-t flex items-center gap-2 shrink-0" style="border-top: 1px solid var(--border);">
@@ -2112,6 +2192,15 @@
                         <option value="tagihan">Tagihan &amp; Kebutuhan</option>
                         <option value="cicilan">Cicilan &amp; Paylater</option>
                         <option value="lainnya">Lainnya</option>
+                    </select>
+                </div>
+
+                <div id="editIncomeTypeBox" class="hidden">
+                    <label for="editTxIncomeTypeSelect" class="block text-xs font-medium ink-secondary mb-1.5">Jenis pemasukan</label>
+                    <select id="editTxIncomeTypeSelect" class="w-full input-field rounded-xl px-3 py-2.5 text-xs font-semibold">
+                        <option value="utama">Utama</option>
+                        <option value="pasif">Pasif</option>
+                        <option value="gaji">Gaji</option>
                     </select>
                 </div>
 
@@ -2526,7 +2615,7 @@
                     ensureStateStructure();
                 } else {
                     state = getInitialDefaultState();
-                    saveState();
+                    saveState(true);
                 }
             } catch (e) {
                 state = getInitialDefaultState();
@@ -2534,11 +2623,14 @@
             applyTheme(state.theme);
         }
 
-        function saveState() {
+        function saveState(skipCloudSync = false) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             } catch (e) {
                 console.error('Failed saving state', e);
+            }
+            if (!skipCloudSync && typeof scheduleSupabaseAutoBackup === 'function') {
+                scheduleSupabaseAutoBackup();
             }
         }
 
@@ -4926,7 +5018,10 @@
                     const wm = getWalletMeta(tx.wallet);
                     badge = walletBadgeHtml(tx.wallet, 'w-9 h-9 text-[10px] rounded-lg');
                     title = tx.note || (tx.type === 'topup' ? 'Tambah Saldo' : 'Pemasukan');
-                    sub = `${wm.shortName || wm.name} · ${tx.type === 'topup' ? 'Tambah Saldo' : (tx.incomeSubType === 'gaji' ? 'Gaji' : 'Pasif')} · ${dateStr}`;
+                    const subTypeLabel = getIncomeSubTypeLabel(tx.incomeSubType);
+                    sub = tx.type === 'topup'
+                        ? `${wm.shortName || wm.name} · Tambah Saldo${subTypeLabel ? ' · ' + subTypeLabel : ''} · ${dateStr}`
+                        : `${wm.shortName || wm.name} · ${subTypeLabel || 'Pasif'} · ${dateStr}`;
                     amountHtml = `<span class="text-xs font-extrabold ink-brand tabular-nums">+${displayMoney(tx.amount)}</span>`;
                 } else {
                     const fm = getWalletMeta(tx.fromWallet);
@@ -5130,9 +5225,18 @@
             showToast(`Pemasukan ${formatRupiah(amount)} tersimpan.`);
         }
 
+        function getIncomeSubTypeLabel(subType) {
+            if (subType === 'utama') return 'Utama';
+            if (subType === 'pasif') return 'Pasif';
+            if (subType === 'gaji') return 'Gaji';
+            return '';
+        }
+
         function openTopupModal(defaultWallet = null) {
             pushNavigationState({ type: 'modal', modalId: 'topupModal' });
             const chosen = defaultWallet || (isKnownWalletId(state.activeTab) ? state.activeTab : getOrderedActiveWalletIds()[0]);
+            const defaultTypeRadio = document.querySelector('input[name="topupIncomeType"][value="utama"]');
+            if (defaultTypeRadio) defaultTypeRadio.checked = true;
             renderWalletRadioPicker('topupWalletPicker', 'topupWallet', chosen, 'updateTopupWalletDisplay', false);
             document.getElementById('topupAmountInput').value = '';
             document.getElementById('topupNoteInput').value = '';
@@ -5163,6 +5267,7 @@
 
         function handleSaveTopup(e) {
             e.preventDefault();
+            const incomeSubType = (document.querySelector('input[name="topupIncomeType"]:checked') || {}).value || 'utama';
             const wallet = (document.querySelector('input[name="topupWallet"]:checked') || {}).value;
             const amount = parseRupiahInput(document.getElementById('topupAmountInput').value);
             const note = document.getElementById('topupNoteInput').value.trim();
@@ -5171,14 +5276,14 @@
             state.wallets[wallet] = (state.wallets[wallet] || 0) + amount;
             state.transactions.unshift({
                 id: 'tx_' + Date.now(),
-                type: 'topup', wallet, amount,
-                note: note || `Tambah Saldo ${getWalletMeta(wallet).name}`,
+                type: 'topup', incomeSubType, wallet, amount,
+                note: note || `Tambah Saldo ${getWalletMeta(wallet).name} (${getIncomeSubTypeLabel(incomeSubType)})`,
                 date: new Date().toISOString()
             });
             saveState();
             closeModal('topupModal');
             renderApp();
-            showToast(`Saldo ${getWalletMeta(wallet).name} bertambah ${formatRupiah(amount)}.`);
+            showToast(`Saldo ${getWalletMeta(wallet).name} bertambah ${formatRupiah(amount)} (${getIncomeSubTypeLabel(incomeSubType)}).`);
         }
 
         function openTransferModal(defaultFrom = null, defaultTo = null) {
@@ -5290,11 +5395,13 @@
             const singleBox = document.getElementById('editSingleWalletBox');
             const transferBox = document.getElementById('editTransferWalletBox');
             const catBox = document.getElementById('editCategoryBox');
+            const incomeTypeBox = document.getElementById('editIncomeTypeBox');
 
             if (tx.type === 'transfer') {
                 singleBox.classList.add('hidden');
                 transferBox.classList.remove('hidden');
                 catBox.classList.add('hidden');
+                if (incomeTypeBox) incomeTypeBox.classList.add('hidden');
                 populateWalletSelect('editTxFromWalletSelect', tx.fromWallet, false, true);
                 populateWalletSelect('editTxToWalletSelect', tx.toWallet, false, true);
             } else {
@@ -5303,9 +5410,14 @@
                 populateWalletSelect('editTxWalletSelect', tx.wallet, false, true);
                 if (tx.type === 'expense') {
                     catBox.classList.remove('hidden');
+                    if (incomeTypeBox) incomeTypeBox.classList.add('hidden');
                     document.getElementById('editTxCategorySelect').value = tx.category || 'lainnya';
                 } else {
                     catBox.classList.add('hidden');
+                    if (incomeTypeBox) {
+                        incomeTypeBox.classList.remove('hidden');
+                        document.getElementById('editTxIncomeTypeSelect').value = tx.incomeSubType || (tx.type === 'topup' ? 'utama' : 'gaji');
+                    }
                 }
             }
             document.getElementById('editTransactionModal').classList.remove('hidden');
@@ -5346,6 +5458,8 @@
                     oldTx.category = document.getElementById('editTxCategorySelect').value;
                 } else {
                     state.wallets[nw] = (state.wallets[nw] || 0) + newAmount;
+                    const incSel = document.getElementById('editTxIncomeTypeSelect');
+                    if (incSel && (oldTx.type === 'income' || oldTx.type === 'topup')) oldTx.incomeSubType = incSel.value;
                 }
                 oldTx.wallet = nw;
             }
@@ -5397,7 +5511,7 @@
                 const dompet = tx.type === 'transfer'
                     ? `${getWalletMeta(tx.fromWallet).name} -> ${getWalletMeta(tx.toWallet).name}`
                     : getWalletMeta(tx.wallet).name;
-                const kat = tx.type === 'expense' ? (CATEGORIES[tx.category]?.label || tx.category) : (tx.incomeSubType || '-');
+                const kat = tx.type === 'expense' ? (CATEGORIES[tx.category]?.label || tx.category) : (getIncomeSubTypeLabel(tx.incomeSubType) || '-');
                 const noteClean = `"${String(tx.note || '-').replace(/"/g, '""')}"`;
                 return [tgl, jenisMap[tx.type] || tx.type, dompet, kat, tx.amount, noteClean].join(',');
             });
@@ -5414,6 +5528,7 @@
             pushNavigationState({ type: 'modal', modalId: 'settingsModal' });
             document.getElementById('settingsModal').classList.remove('hidden');
             syncGeminiUiState();
+            syncSupabaseUiState();
             applyTheme(state.theme);
         }
 
@@ -5639,49 +5754,490 @@
         }
 
         // ==========================================================
+        // BACKUP CLOUD OTOMATIS (SUPABASE AUTH + RLS)
+        // ==========================================================
+        const SUPABASE_URL = 'https://pczgqdmfwbehluxgugxo.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_d-U3FOTgCLPigTrIetkSYA_MWFkBlS_';
+        const SUPABASE_SESSION_STORAGE = 'dompet_jordi_supabase_session';
+        const SUPABASE_META_STORAGE = 'dompet_jordi_supabase_meta';
+        const APP_BACKUP_VERSION = '2.0.2';
+
+        let sbAutoBackupTimer = null;
+        let sbSyncInFlight = false;
+        let sbPendingSync = false;
+
+        function getSupabaseSession() {
+            try {
+                const raw = localStorage.getItem(SUPABASE_SESSION_STORAGE);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.access_token && parsed.user && parsed.user.id) return parsed;
+            } catch (e) {}
+            return null;
+        }
+
+        function setSupabaseSession(session) {
+            if (!session) {
+                localStorage.removeItem(SUPABASE_SESSION_STORAGE);
+                return;
+            }
+            const expiresAt = session.expires_at
+                ? Number(session.expires_at)
+                : Math.floor(Date.now() / 1000) + (Number(session.expires_in) || 3600);
+            localStorage.setItem(SUPABASE_SESSION_STORAGE, JSON.stringify({
+                access_token: session.access_token,
+                refresh_token: session.refresh_token || '',
+                expires_at: expiresAt,
+                user: { id: session.user.id, email: session.user.email || '' }
+            }));
+        }
+
+        function getSupabaseMeta() {
+            try {
+                const raw = localStorage.getItem(SUPABASE_META_STORAGE);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return { autoBackup: parsed.autoBackup !== false, lastBackupAt: parsed.lastBackupAt || null };
+                }
+            } catch (e) {}
+            return { autoBackup: true, lastBackupAt: null };
+        }
+
+        function saveSupabaseMeta(patch) {
+            const cur = { ...getSupabaseMeta(), ...patch };
+            try { localStorage.setItem(SUPABASE_META_STORAGE, JSON.stringify(cur)); } catch (e) {}
+            return cur;
+        }
+
+        function formatCloudTimestamp(iso) {
+            if (!iso) return 'Belum pernah backup';
+            try {
+                const d = new Date(iso);
+                return 'Backup terakhir: ' + d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+                    + ', ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            } catch (e) { return 'Tersimpan di cloud'; }
+        }
+
+        function syncSupabaseUiState(stateOverride = null) {
+            const session = getSupabaseSession();
+            const meta = getSupabaseMeta();
+            const badge = document.getElementById('sbStatusBadge');
+            const sub = document.getElementById('sbStatusSubtitle');
+            const authBox = document.getElementById('sbAuthFormBox');
+            const connBox = document.getElementById('sbConnectedBox');
+            const emailEl = document.getElementById('sbUserEmailText');
+            const lastEl = document.getElementById('sbLastBackupText');
+            const toggleEl = document.getElementById('sbAutoBackupToggle');
+
+            if (session) {
+                if (authBox) authBox.classList.add('hidden');
+                if (connBox) connBox.classList.remove('hidden');
+                if (emailEl) emailEl.textContent = session.user.email || session.user.id;
+                if (lastEl) lastEl.textContent = formatCloudTimestamp(meta.lastBackupAt);
+                if (toggleEl) toggleEl.checked = meta.autoBackup;
+                if (sub) sub.textContent = meta.autoBackup
+                    ? 'Perubahan data tersimpan lokal dulu, lalu disinkronkan otomatis ke Supabase.'
+                    : 'Sinkronisasi otomatis nonaktif. Gunakan tombol di bawah untuk backup manual.';
+                if (badge) {
+                    if (stateOverride === 'syncing') {
+                        badge.textContent = 'Menyinkronkan';
+                        badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md tone-amber';
+                    } else if (stateOverride === 'offline') {
+                        badge.textContent = 'Menunggu internet';
+                        badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md tone-amber';
+                    } else if (stateOverride === 'error') {
+                        badge.textContent = 'Gagal sinkron';
+                        badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md tone-danger';
+                    } else {
+                        badge.textContent = meta.autoBackup ? 'Aktif' : 'Manual';
+                        badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md ' + (meta.autoBackup ? 'tone-brand' : 'surface-card ink-secondary');
+                    }
+                }
+            } else {
+                if (authBox) authBox.classList.remove('hidden');
+                if (connBox) connBox.classList.add('hidden');
+                if (sub) sub.textContent = 'Masuk dengan akun pribadi untuk sinkronisasi otomatis ke Supabase setiap kali data berubah.';
+                if (badge) {
+                    badge.textContent = 'Belum masuk';
+                    badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md surface-card ink-secondary';
+                }
+            }
+        }
+
+        async function refreshSupabaseSessionIfNeeded(force = false) {
+            const session = getSupabaseSession();
+            if (!session) return null;
+            const nowSec = Math.floor(Date.now() / 1000);
+            if (!force && session.expires_at && session.expires_at - nowSec > 90) return session;
+            if (!session.refresh_token) return force ? null : session;
+
+            try {
+                const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+                    method: 'POST',
+                    headers: { 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refresh_token: session.refresh_token })
+                });
+                const data = await res.json();
+                if (res.ok && data.access_token && data.user) {
+                    setSupabaseSession(data);
+                    return getSupabaseSession();
+                }
+                if (res.status === 400 || res.status === 401) {
+                    setSupabaseSession(null);
+                    syncSupabaseUiState();
+                    return null;
+                }
+            } catch (e) {}
+            return force ? null : session;
+        }
+
+        async function fetchCloudBackupRow(session) {
+            const url = `${SUPABASE_URL}/rest/v1/wallet_backups?select=payload,updated_at,app_version&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`;
+            const res = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'apikey': SUPABASE_PUBLISHABLE_KEY,
+                    'Authorization': `Bearer ${session.access_token}`
+                }
+            });
+            if (res.status === 401) return { unauthorized: true };
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.message || err.error_description || `HTTP ${res.status}`);
+            }
+            const rows = await res.json();
+            return { row: Array.isArray(rows) && rows.length > 0 ? rows[0] : null };
+        }
+
+        function setSupabaseAuthBusy(busy) {
+            ['sbSignInBtn', 'sbSignUpBtn', 'sbSyncNowBtn', 'sbRestoreBtn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = busy;
+            });
+        }
+
+        async function handleSupabaseSignIn() {
+            const email = (document.getElementById('sbEmailInput').value || '').trim();
+            const password = document.getElementById('sbPasswordInput').value || '';
+            if (!email || !password) { showToast('Isi email dan kata sandi dulu.', 'error'); return; }
+
+            setSupabaseAuthBusy(true);
+            try {
+                const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+                    method: 'POST',
+                    headers: { 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.access_token || !data.user) {
+                    showToast(data.error_description || data.msg || 'Email atau kata sandi salah.', 'error');
+                    return;
+                }
+                setSupabaseSession(data);
+                document.getElementById('sbPasswordInput').value = '';
+                syncSupabaseUiState();
+
+                const existing = await fetchCloudBackupRow(getSupabaseSession()).catch(() => ({ row: null }));
+                const localEmpty = (state.transactions || []).length === 0 && getTotalAllBalance() === 0;
+                if (existing.row && existing.row.payload) {
+                    saveSupabaseMeta({ lastBackupAt: existing.row.updated_at || null });
+                    syncSupabaseUiState();
+                    if (localEmpty) {
+                        openConfirmModal(
+                            'Pulihkan Backup dari Cloud?',
+                            `Ditemukan cadangan cloud (${formatCloudTimestamp(existing.row.updated_at)}). Pulihkan sekarang ke perangkat ini?`,
+                            'Ya, Pulihkan',
+                            () => applyCloudBackupPayload(existing.row)
+                        );
+                    } else {
+                        showToast('Terhubung ke Supabase. Data cloud lama tetap aman sampai kamu backup atau pulihkan.');
+                    }
+                } else {
+                    showToast('Terhubung ke Supabase. Menyimpan backup awal...');
+                    await pushBackupToSupabase(true);
+                }
+            } catch (err) {
+                showToast('Gagal terhubung ke Supabase. Periksa koneksi internet.', 'error');
+            } finally {
+                setSupabaseAuthBusy(false);
+            }
+        }
+
+        async function handleSupabaseSignUp() {
+            const email = (document.getElementById('sbEmailInput').value || '').trim();
+            const password = document.getElementById('sbPasswordInput').value || '';
+            if (!email || password.length < 6) {
+                showToast('Masukkan email valid dan kata sandi minimal 6 karakter.', 'error');
+                return;
+            }
+
+            setSupabaseAuthBusy(true);
+            try {
+                const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+                    method: 'POST',
+                    headers: { 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.msg || data.error_description || 'Gagal mendaftar akun.', 'error');
+                    return;
+                }
+                if (data.access_token && data.user) {
+                    setSupabaseSession(data);
+                    document.getElementById('sbPasswordInput').value = '';
+                    syncSupabaseUiState();
+                    showToast('Akun dibuat dan terhubung. Menyimpan backup awal...');
+                    await pushBackupToSupabase(true);
+                } else {
+                    showToast('Akun dibuat. Cek email konfirmasi dari Supabase lalu klik Masuk.');
+                }
+            } catch (err) {
+                showToast('Gagal terhubung ke Supabase. Periksa koneksi internet.', 'error');
+            } finally {
+                setSupabaseAuthBusy(false);
+            }
+        }
+
+        async function handleSupabaseSignOut() {
+            const session = getSupabaseSession();
+            clearTimeout(sbAutoBackupTimer);
+            sbPendingSync = false;
+            setSupabaseSession(null);
+            syncSupabaseUiState();
+            showToast('Keluar dari backup cloud. Data lokal tetap tersimpan.');
+            if (session && session.access_token) {
+                fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+                    method: 'POST',
+                    headers: { 'apikey': SUPABASE_PUBLISHABLE_KEY, 'Authorization': `Bearer ${session.access_token}` }
+                }).catch(() => {});
+            }
+        }
+
+        function toggleSupabaseAutoBackup(enabled) {
+            saveSupabaseMeta({ autoBackup: Boolean(enabled) });
+            syncSupabaseUiState();
+            if (enabled) scheduleSupabaseAutoBackup();
+            showToast(enabled ? 'Backup otomatis aktif.' : 'Backup otomatis dimatikan.');
+        }
+
+        function scheduleSupabaseAutoBackup() {
+            const session = getSupabaseSession();
+            const meta = getSupabaseMeta();
+            if (!session || !meta.autoBackup) return;
+            sbPendingSync = true;
+            clearTimeout(sbAutoBackupTimer);
+            sbAutoBackupTimer = setTimeout(() => { pushBackupToSupabase(true); }, 2500);
+        }
+
+        async function pushBackupToSupabase(silent = false) {
+            let session = await refreshSupabaseSessionIfNeeded(false);
+            if (!session) {
+                if (!silent) showToast('Masuk ke akun Supabase dulu.', 'error');
+                return;
+            }
+            if (!navigator.onLine) {
+                sbPendingSync = true;
+                syncSupabaseUiState('offline');
+                if (!silent) showToast('Sedang offline. Backup akan dikirim saat terhubung lagi.', 'warning');
+                return;
+            }
+            if (sbSyncInFlight) { sbPendingSync = true; return; }
+
+            sbSyncInFlight = true;
+            sbPendingSync = false;
+            syncSupabaseUiState('syncing');
+            if (!silent) setSupabaseAuthBusy(true);
+
+            const sendUpsert = async (activeSession) => {
+                const nowIso = new Date().toISOString();
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/wallet_backups?on_conflict=user_id`, {
+                    method: 'POST',
+                    headers: {
+                        'apikey': SUPABASE_PUBLISHABLE_KEY,
+                        'Authorization': `Bearer ${activeSession.access_token}`,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'resolution=merge-duplicates,return=minimal'
+                    },
+                    body: JSON.stringify({
+                        user_id: activeSession.user.id,
+                        payload: state,
+                        app_version: APP_BACKUP_VERSION,
+                        updated_at: nowIso
+                    })
+                });
+                return { res, nowIso };
+            };
+
+            try {
+                let { res, nowIso } = await sendUpsert(session);
+                if (res.status === 401) {
+                    session = await refreshSupabaseSessionIfNeeded(true);
+                    if (session) ({ res, nowIso } = await sendUpsert(session));
+                }
+                if (res.ok) {
+                    saveSupabaseMeta({ lastBackupAt: nowIso });
+                    syncSupabaseUiState();
+                    if (!silent) showToast('Backup tersimpan ke Supabase.');
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    syncSupabaseUiState('error');
+                    if (!silent) showToast(`Gagal backup: ${err.message || `HTTP ${res.status}`}`, 'error');
+                }
+            } catch (err) {
+                sbPendingSync = true;
+                syncSupabaseUiState('offline');
+                if (!silent) showToast('Gagal terhubung ke Supabase.', 'error');
+            } finally {
+                sbSyncInFlight = false;
+                if (!silent) setSupabaseAuthBusy(false);
+                if (sbPendingSync && navigator.onLine) {
+                    clearTimeout(sbAutoBackupTimer);
+                    sbAutoBackupTimer = setTimeout(() => { pushBackupToSupabase(true); }, 2500);
+                }
+            }
+        }
+
+        function applyCloudBackupPayload(row) {
+            if (!row || !row.payload || !row.payload.wallets || !Array.isArray(row.payload.transactions)) {
+                showToast('Format cadangan cloud tidak valid.', 'error');
+                return;
+            }
+            state = { ...getInitialDefaultState(), ...row.payload };
+            ensureStateStructure();
+            saveState(true);
+            saveSupabaseMeta({ lastBackupAt: row.updated_at || new Date().toISOString() });
+            applyTheme(state.theme);
+            syncSupabaseUiState();
+            closeModal('settingsModal');
+            renderApp();
+            showToast('Data berhasil dipulihkan dari Supabase.');
+        }
+
+        async function restoreBackupFromSupabase() {
+            let session = await refreshSupabaseSessionIfNeeded(false);
+            if (!session) { showToast('Masuk ke akun Supabase dulu.', 'error'); return; }
+            setSupabaseAuthBusy(true);
+            try {
+                let result = await fetchCloudBackupRow(session);
+                if (result.unauthorized) {
+                    session = await refreshSupabaseSessionIfNeeded(true);
+                    if (!session) { showToast('Sesi berakhir, silakan masuk kembali.', 'error'); return; }
+                    result = await fetchCloudBackupRow(session);
+                }
+                if (!result.row || !result.row.payload) {
+                    showToast('Belum ada cadangan tersimpan di akun ini.', 'warning');
+                    return;
+                }
+                openConfirmModal(
+                    'Pulihkan Data dari Cloud?',
+                    `Data lokal saat ini akan diganti dengan cadangan Supabase (${formatCloudTimestamp(result.row.updated_at)}).`,
+                    'Ya, Pulihkan',
+                    () => applyCloudBackupPayload(result.row)
+                );
+            } catch (err) {
+                showToast(`Gagal mengambil backup: ${err.message || 'koneksi gagal'}`, 'error');
+            } finally {
+                setSupabaseAuthBusy(false);
+            }
+        }
+
+        window.addEventListener('online', () => {
+            if (sbPendingSync && getSupabaseSession() && getSupabaseMeta().autoBackup) {
+                pushBackupToSupabase(true);
+            }
+        });
+
+        // ==========================================================
         // ASISTEN KEUANGAN AI (GEMINI - MULTI BANK & E-WALLET AWARE)
         // ==========================================================
         const GEMINI_KEY_STORAGE = 'dompet_jordi_gemini_api_key';
-        const GEMINI_MODEL_STORAGE = 'dompet_jordi_gemini_model';
         const AI_CHAT_STORAGE = 'dompet_jordi_ai_chat_history';
-        const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-        const GEMINI_MODELS = [
-            { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
-            { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash' },
-            { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
-            { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
-            { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro (Preview)' },
-            { id: 'auto', label: 'Otomatis (Fallback)' }
-        ];
+        const GEMINI_MODEL = 'gemini-3.8-flash';
+        const GEMINI_MODEL_LABEL = 'Gemini 3.8 Flash';
         let aiChatHistory = [];
         let isAiLoading = false;
+        let activeAiReply = null;
+
+        function copyTextToClipboard(text, successMsg = 'Teks disalin.') {
+            const clean = String(text || '');
+            if (!clean) return;
+            const fallbackCopy = () => {
+                const ta = document.createElement('textarea');
+                ta.value = clean;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                ta.setSelectionRange(0, clean.length);
+                let copied = false;
+                try { copied = document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
+                showToast(copied ? successMsg : 'Gagal menyalin teks.', copied ? 'success' : 'error');
+            };
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(clean).then(() => showToast(successMsg)).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        }
+
+        function stripAiModelFooter(text) {
+            return String(text || '').replace(/\n\n\*Model:\s*[^*]+\*\s*$/, '').trim();
+        }
+
+        function copyAiMessage(idx) {
+            const msg = aiChatHistory[idx];
+            if (!msg) return;
+            const raw = msg.role === 'user' ? msg.text : stripAiModelFooter(msg.text);
+            copyTextToClipboard(raw, msg.role === 'user' ? 'Pesanmu disalin.' : 'Balasan AI disalin.');
+        }
+
+        function copyFailedUserMessage(idx) {
+            const msg = aiChatHistory[idx];
+            if (!msg || !msg.retryText) return;
+            copyTextToClipboard(msg.retryText, 'Pesanmu yang gagal terkirim disalin.');
+        }
+
+        function setAiReplyTarget(idx) {
+            const msg = aiChatHistory[idx];
+            if (!msg) return;
+            const cleanText = msg.role === 'user' ? msg.text : stripAiModelFooter(msg.text);
+            activeAiReply = {
+                role: msg.role,
+                text: cleanText.slice(0, 280)
+            };
+            const bar = document.getElementById('aiReplyPreviewBar');
+            const roleEl = document.getElementById('aiReplyPreviewRole');
+            const textEl = document.getElementById('aiReplyPreviewText');
+            if (roleEl) roleEl.textContent = msg.role === 'user' ? 'Membalas pesanmu' : 'Membalas Asisten AI';
+            if (textEl) textEl.textContent = cleanText.replace(/\s+/g, ' ').trim();
+            if (bar) bar.classList.remove('hidden');
+            const input = document.getElementById('aiChatInput');
+            if (input) input.focus();
+        }
+
+        function clearAiReplyTarget() {
+            activeAiReply = null;
+            const bar = document.getElementById('aiReplyPreviewBar');
+            if (bar) bar.classList.add('hidden');
+        }
+
+        function retryAiUserMessage(idx) {
+            if (isAiLoading) return;
+            const msg = aiChatHistory[idx];
+            if (!msg) return;
+            const textToSend = msg.role === 'user' ? msg.text : msg.retryText;
+            if (!textToSend) return;
+            if (msg.replyTo) activeAiReply = { ...msg.replyTo };
+            else if (msg.retryReplyTo) activeAiReply = { ...msg.retryReplyTo };
+            triggerAiQuestion(textToSend);
+        }
 
         function getGeminiApiKey() { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); }
-        function getGeminiModel() {
-            const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
-            const valid = GEMINI_MODELS.some(m => m.id === saved);
-            if (!saved || !valid) {
-                if (saved && !valid) localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_GEMINI_MODEL);
-                return DEFAULT_GEMINI_MODEL;
-            }
-            return saved;
-        }
-        function getGeminiModelLabel(id) {
-            return (GEMINI_MODELS.find(m => m.id === id) || {}).label || id;
-        }
-        function populateGeminiModelSelects() {
-            const opts = GEMINI_MODELS.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
-            ['settingsGeminiModelSelect', 'aiModalModelSelect'].forEach(elId => {
-                const el = document.getElementById(elId);
-                if (el && el.options.length !== GEMINI_MODELS.length) el.innerHTML = opts;
-            });
-        }
-        function handleAiModelChange(modelId) {
-            const valid = GEMINI_MODELS.some(m => m.id === modelId) ? modelId : DEFAULT_GEMINI_MODEL;
-            localStorage.setItem(GEMINI_MODEL_STORAGE, valid);
-            syncGeminiUiState();
-            showToast(`Model AI diubah ke ${getGeminiModelLabel(valid)}.`);
-        }
+        function getGeminiModel() { return GEMINI_MODEL; }
 
         function loadAiChatHistory() {
             try {
@@ -5712,24 +6268,18 @@
         }
 
         function syncGeminiUiState() {
-            populateGeminiModelSelects();
             const key = getGeminiApiKey();
-            const model = getGeminiModel();
             const setInput = document.getElementById('settingsGeminiApiKeyInput');
-            const setModel = document.getElementById('settingsGeminiModelSelect');
-            const modalModel = document.getElementById('aiModalModelSelect');
             const modalSub = document.getElementById('aiModalSubtitle');
             const setBadge = document.getElementById('settingsApiKeyBadge');
             const inlineInput = document.getElementById('inlineGeminiApiKeyInput');
             const bannerBadge = document.getElementById('aiBannerStatusBadge');
             if (setInput) setInput.value = key;
-            if (setModel) setModel.value = model;
-            if (modalModel) modalModel.value = model;
-            if (modalSub) modalSub.textContent = `${getGeminiModelLabel(model)} · Sinkron semua dompet`;
+            if (modalSub) modalSub.textContent = `${GEMINI_MODEL_LABEL} · Sinkron semua dompet`;
             if (inlineInput) inlineInput.value = key;
             if (setBadge) {
                 setBadge.textContent = key ? 'Aktif' : 'Belum Diisi';
-                setBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md ' + (key ? 'tone-brand' : 'surface-card ink-secondary');
+                setBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md ' + (key ? 'tone-brand' : 'surface-card ink-secondary');
             }
             if (bannerBadge) bannerBadge.textContent = key ? 'Aktif' : 'Offline';
         }
@@ -5745,7 +6295,6 @@
 
         function saveGeminiConfigFromSettings() {
             localStorage.setItem(GEMINI_KEY_STORAGE, (document.getElementById('settingsGeminiApiKeyInput').value || '').trim());
-            localStorage.setItem(GEMINI_MODEL_STORAGE, document.getElementById('settingsGeminiModelSelect').value);
             syncGeminiUiState();
             showToast('Pengaturan Gemini API Key tersimpan.');
         }
@@ -5851,6 +6400,7 @@
         }
 
         function clearAiChatHistory() {
+            clearAiReplyTarget();
             aiChatHistory = [getInitialAiGreeting()];
             saveAiChatHistory();
             renderAiChatMessages();
@@ -5881,14 +6431,70 @@
         function renderAiChatMessages() {
             const container = document.getElementById('aiChatMessagesContainer');
             if (!container) return;
-            const htmlMessages = aiChatHistory.map(msg => {
+            const htmlMessages = aiChatHistory.map((msg, idx) => {
+                const replyBlock = msg.replyTo
+                    ? `<div class="mb-2 pl-2 py-1 rounded-md border-l-2 text-[11px] ${msg.role === 'user' ? 'bg-black/15 border-white/70 text-white/90' : 'surface-card ink-secondary'}" ${msg.role === 'user' ? '' : 'style="border-color: var(--brand);"'}>
+                            <span class="font-semibold block">${msg.replyTo.role === 'user' ? 'Pesanmu' : 'Asisten AI'}</span>
+                            <span class="block truncate">${escHtml(String(msg.replyTo.text || '').replace(/\s+/g, ' ').trim())}</span>
+                       </div>`
+                    : '';
+
                 if (msg.role === 'user') {
-                    return `<div class="flex justify-end"><div class="max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 btn-primary"><p class="leading-relaxed whitespace-pre-wrap">${escHtml(msg.text)}</p></div></div>`;
+                    return `
+                        <div class="flex flex-col items-end gap-1">
+                            <div class="max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 btn-primary">
+                                ${replyBlock}
+                                <p class="leading-relaxed whitespace-pre-wrap select-text">${escHtml(msg.text)}</p>
+                            </div>
+                            <div class="flex items-center gap-1 select-none">
+                                <button type="button" onclick="copyAiMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
+                                    <i class="fa-regular fa-copy text-[10px]" aria-hidden="true"></i>
+                                    <span>Salin</span>
+                                </button>
+                                <button type="button" onclick="setAiReplyTarget(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
+                                    <i class="fa-solid fa-reply text-[10px]" aria-hidden="true"></i>
+                                    <span>Balas</span>
+                                </button>
+                                <button type="button" onclick="retryAiUserMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
+                                    <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
+                                    <span>Kirim ulang</span>
+                                </button>
+                            </div>
+                        </div>`;
                 }
-                return `<div class="flex items-start gap-2"><div class="max-w-[90%] rounded-2xl rounded-tl-sm surface-subtle ink-primary px-3.5 py-2.5 ai-chat-bubble">${formatMarkdownToHtml(msg.text)}</div></div>`;
+
+                const errorRecoveryBtns = msg.isError && msg.retryText
+                    ? `
+                        <button type="button" onclick="copyFailedUserMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg tone-amber text-[11px] font-medium flex items-center gap-1">
+                            <i class="fa-regular fa-copy text-[10px]" aria-hidden="true"></i>
+                            <span>Salin pesanku</span>
+                        </button>
+                        <button type="button" onclick="retryAiUserMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg tone-brand text-[11px] font-medium flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
+                            <span>Coba lagi</span>
+                        </button>`
+                    : `
+                        <button type="button" onclick="copyAiMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
+                            <i class="fa-regular fa-copy text-[10px]" aria-hidden="true"></i>
+                            <span>Salin</span>
+                        </button>
+                        <button type="button" onclick="setAiReplyTarget(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
+                            <i class="fa-solid fa-reply text-[10px]" aria-hidden="true"></i>
+                            <span>Balas</span>
+                        </button>`;
+
+                return `
+                    <div class="flex flex-col items-start gap-1">
+                        <div class="max-w-[90%] rounded-2xl rounded-tl-sm ${msg.isError ? 'tone-danger' : 'surface-subtle ink-primary'} px-3.5 py-2.5 ai-chat-bubble select-text">
+                            ${formatMarkdownToHtml(msg.text)}
+                        </div>
+                        <div class="flex items-center flex-wrap gap-1 select-none">
+                            ${errorRecoveryBtns}
+                        </div>
+                    </div>`;
             }).join('');
             const loading = isAiLoading
-                ? `<div class="surface-subtle rounded-xl px-3.5 py-2.5 text-xs ink-secondary flex items-center gap-2" role="status"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>Menganalisis data keuanganmu...</span></div>`
+                ? `<div class="surface-subtle rounded-xl px-3.5 py-2.5 text-xs ink-secondary flex items-center gap-2 select-none" role="status"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>Menganalisis data keuanganmu...</span></div>`
                 : '';
             container.innerHTML = htmlMessages + loading;
             container.scrollTop = container.scrollHeight;
@@ -5966,7 +6572,12 @@
 
         async function triggerAiQuestion(questionText) {
             if (isAiLoading) return;
-            aiChatHistory.push({ role: 'user', text: questionText, time: new Date().toISOString() });
+            const replyContext = activeAiReply ? { ...activeAiReply } : null;
+            clearAiReplyTarget();
+
+            const userEntry = { role: 'user', text: questionText, time: new Date().toISOString() };
+            if (replyContext) userEntry.replyTo = replyContext;
+            aiChatHistory.push(userEntry);
             saveAiChatHistory();
             renderAiChatMessages();
 
@@ -5976,6 +6587,9 @@
                 const h = evaluateLocalFinancialHealth();
                 aiChatHistory.push({
                     role: 'assistant',
+                    isError: true,
+                    retryText: questionText,
+                    retryReplyTo: replyContext,
                     text: `**API Key Gemini belum diisi.** Tempel API Key gratis dari aistudio.google.com pada kolom di atas lalu klik Simpan.\n\nAnalisis lokal saat ini:\n- **Total Saldo**: ${formatRupiah(getTotalAllBalance())}\n- **Dana Siap Pakai**: ${formatRupiah(h.totalSafe)}\n- **Status**: ${h.message}`,
                     time: new Date().toISOString()
                 });
@@ -5988,41 +6602,53 @@
             renderAiChatMessages();
 
             const snapshot = buildFinancialContextForAI();
-            const systemPrompt = `Kamu adalah Asisten Keuangan Pribadi di aplikasi "Dompet Jordi".\nData keuangan real-time user:\n${JSON.stringify(snapshot, null, 2)}\n\nAturan: Jawab dengan bahasa Indonesia yang jelas, santai, pakai angka nyata dari data, sebutkan nama bank/e-wallet user, prioritaskan cicilan dan tabungan sebelum jajan/wishlist, ringkas dalam 3-4 poin.\n\nPertanyaan user: "${questionText}"`;
+            const recentTurns = aiChatHistory
+                .slice(0, -1)
+                .filter(m => !m.isError)
+                .slice(-6)
+                .map(m => `${m.role === 'user' ? 'User' : 'Asisten'}: ${stripAiModelFooter(m.text).slice(0, 320)}`)
+                .join('\n');
+            const replyPromptLine = replyContext
+                ? `\nPesan spesifik yang sedang dibalas user (${replyContext.role === 'user' ? 'Pesan user sebelumnya' : 'Balasan Asisten sebelumnya'}): "${replyContext.text}"\n`
+                : '';
+            const historyBlock = recentTurns ? `\nRiwayat obrolan singkat sebelumnya:\n${recentTurns}\n` : '';
+            const systemPrompt = `Kamu adalah Asisten Keuangan Pribadi di aplikasi "Dompet Jordi".\nData keuangan real-time user:\n${JSON.stringify(snapshot, null, 2)}\n${historyBlock}${replyPromptLine}\nAturan: Jawab dengan bahasa Indonesia yang jelas, santai, pakai angka nyata dari data, sebutkan nama bank/e-wallet user, prioritaskan cicilan dan tabungan sebelum jajan/wishlist, ringkas dalam 3-4 poin.\n\nPertanyaan user: "${questionText}"`;
 
-            const preferred = getGeminiModel();
-            const models = preferred === 'auto'
-                ? ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']
-                : [preferred, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
-
-            let replyText = null, lastErr = '', usedModel = '';
-            for (const m of models.filter((v, i, a) => a.indexOf(v) === i)) {
-                try {
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt }] }], generationConfig: { temperature: 0.65, maxOutputTokens: 2048 } })
-                    });
-                    const data = await res.json();
-                    if (res.ok && data.candidates && data.candidates[0]?.content?.parts) {
-                        const parts = data.candidates[0].content.parts.filter(p => p.text && !p.thought).map(p => p.text);
-                        if (parts.length > 0) { replyText = parts.join('\n'); usedModel = m; break; }
-                    }
-                    lastErr = `${m}: ${data?.error?.message || `HTTP ${res.status}`}`;
-                    if (res.status === 403 || res.status === 429) break;
-                } catch (err) {
-                    lastErr = `${m}: ${err.message || 'Gagal terhubung ke internet'}`;
+            let replyText = null, lastErr = '';
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt }] }], generationConfig: { temperature: 0.65, maxOutputTokens: 2048 } })
+                });
+                const data = await res.json();
+                if (res.ok && data.candidates && data.candidates[0]?.content?.parts) {
+                    const parts = data.candidates[0].content.parts.filter(p => p.text && !p.thought).map(p => p.text);
+                    if (parts.length > 0) replyText = parts.join('\n');
+                    else lastErr = `${GEMINI_MODEL}: respons kosong dari server`;
+                } else {
+                    lastErr = `${GEMINI_MODEL}: ${data?.error?.message || `HTTP ${res.status}`}`;
                 }
+            } catch (err) {
+                lastErr = `${GEMINI_MODEL}: ${err.message || 'Gagal terhubung ke internet'}`;
             }
 
             isAiLoading = false;
-            aiChatHistory.push({
-                role: 'assistant',
-                text: replyText
-                    ? `${replyText}\n\n*Model: ${usedModel}*`
-                    : `**Gagal menghubungi Gemini API.** Alasan: *${lastErr}*. Periksa koneksi internet, API Key, atau ganti model AI di atas.`,
-                time: new Date().toISOString()
-            });
+            aiChatHistory.push(replyText
+                ? {
+                    role: 'assistant',
+                    text: `${replyText}\n\n*Model: ${GEMINI_MODEL}*`,
+                    time: new Date().toISOString()
+                }
+                : {
+                    role: 'assistant',
+                    isError: true,
+                    retryText: questionText,
+                    retryReplyTo: replyContext,
+                    text: `**Gagal menghubungi Gemini API.** Alasan: *${lastErr}*. Periksa koneksi internet dan API Key kamu.`,
+                    time: new Date().toISOString()
+                }
+            );
             saveAiChatHistory();
             renderAiChatMessages();
         }
@@ -6039,6 +6665,7 @@
             loadAiChatHistory();
             switchTab(state.activeTab || 'all', false);
             syncGeminiUiState();
+            syncSupabaseUiState();
             initNavigationHistory();
         };
     </script>
