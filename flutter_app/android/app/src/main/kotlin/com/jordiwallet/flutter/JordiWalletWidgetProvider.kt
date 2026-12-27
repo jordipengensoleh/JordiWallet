@@ -212,7 +212,6 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
             }
 
             views.setInt(R.id.widgetRoot, "setBackgroundResource", bgRes)
-            views.setInt(R.id.widgetPrivacyBtn, "setBackgroundResource", navBtnRes)
             views.setInt(R.id.widgetQuickAddBtn, "setBackgroundResource", navBtnRes)
             views.setInt(R.id.widgetPrevBtn, "setBackgroundResource", navBtnRes)
             views.setInt(R.id.widgetNextBtn, "setBackgroundResource", navBtnRes)
@@ -220,7 +219,7 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
                 R.id.widgetPrivacyBtn,
                 if (hidden) R.drawable.ic_widget_eye_off else R.drawable.ic_widget_eye_on
             )
-            views.setInt(R.id.widgetPrivacyBtn, "setColorFilter", primaryText)
+            views.setInt(R.id.widgetPrivacyBtn, "setColorFilter", secondaryText)
 
             for (tileId in intArrayOf(
                 R.id.s1Tile1, R.id.s1Tile2,
