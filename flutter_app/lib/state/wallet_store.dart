@@ -380,7 +380,7 @@ class WalletStore extends ChangeNotifier {
     var thisMonth = 0;
     var lastMonth = 0;
     for (final tx in state.transactions) {
-      if (tx.type != 'income') continue;
+      if (tx.type != 'income' && !(tx.type == 'topup' && tx.incomeSubType == 'utama')) continue;
       final d = DateTime.tryParse(tx.date);
       if (d == null) continue;
       final k = getMonthKey(d.toLocal());
@@ -1807,7 +1807,7 @@ class WalletStore extends ChangeNotifier {
     if (result.reply != null) {
       aiChatHistory.add(AiChatMessage(
         role: 'assistant',
-        text: '${result.reply!}\n\n*Model: $kGeminiModel*',
+        text: result.reply!,
         time: DateTime.now().toIso8601String(),
       ));
     } else {

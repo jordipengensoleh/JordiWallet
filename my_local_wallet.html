@@ -815,6 +815,10 @@
                     <button type="button" onclick="setQuickTxFilter('expense')" id="qf-expense" class="min-h-[36px] py-1.5 px-3 rounded-lg font-semibold whitespace-nowrap transition">Keluar</button>
                     <button type="button" onclick="setQuickTxFilter('topup')" id="qf-topup" class="min-h-[36px] py-1.5 px-3 rounded-lg font-semibold whitespace-nowrap transition">+ Saldo</button>
                     <button type="button" onclick="setQuickTxFilter('transfer')" id="qf-transfer" class="min-h-[36px] py-1.5 px-3 rounded-lg font-semibold whitespace-nowrap transition">Transfer</button>
+                    <label class="min-h-[36px] py-1.5 px-2.5 rounded-lg btn-secondary font-semibold whitespace-nowrap flex items-center gap-1.5 cursor-pointer shrink-0">
+                        <i class="fa-regular fa-calendar text-[11px]" aria-hidden="true"></i>
+                        <input type="date" id="quickTxDateInput" onchange="applyQuickDateFilter(this.value)" aria-label="Pilih tanggal transaksi" class="bg-transparent text-xs font-semibold outline-none w-[112px]">
+                    </label>
                 </div>
 
                 <!-- Active Filter Banner -->
@@ -4807,7 +4811,7 @@
                 if (tx.type === 'income' || tx.type === 'topup') {
                     if (matchesWallet) {
                         totalIncome += tx.amount;
-                        if (tx.incomeSubType === 'gaji') gajiIncome += tx.amount;
+                        if (tx.incomeSubType === 'gaji' || tx.incomeSubType === 'utama') gajiIncome += tx.amount;
                         else passiveIncome += tx.amount;
                     }
                 } else if (tx.type === 'expense') {
@@ -4881,6 +4885,22 @@
             state.txFilter.wallet = 'all';
             state.txFilter.monthPreset = qfKey === 'current_month' ? 'this_month' : 'all';
             state.txFilter.type = ['income', 'expense', 'topup', 'transfer'].includes(qfKey) ? qfKey : 'all';
+            const qd = document.getElementById('quickTxDateInput');
+            if (qd) qd.value = '';
+            saveState();
+            renderApp();
+        }
+
+        function applyQuickDateFilter(dateVal) {
+            if (!dateVal) {
+                state.txFilter.startDate = '';
+                state.txFilter.endDate = '';
+            } else {
+                state.txFilter.mode = 'custom';
+                state.txFilter.monthPreset = 'all';
+                state.txFilter.startDate = dateVal;
+                state.txFilter.endDate = dateVal;
+            }
             saveState();
             renderApp();
         }
@@ -4945,7 +4965,13 @@
                         if (tx.fromWallet !== f.wallet && tx.toWallet !== f.wallet) return false;
                     } else if (tx.wallet !== f.wallet) return false;
                 }
-                if (f.type && f.type !== 'all' && tx.type !== f.type) return false;
+                if (f.type && f.type !== 'all') {
+                    if (f.type === 'income') {
+                        if (tx.type !== 'income' && tx.type !== 'topup') return false;
+                    } else if (tx.type !== f.type) {
+                        return false;
+                    }
+                }
                 if (f.category && f.category !== 'all' && (tx.type !== 'expense' || tx.category !== f.category)) return false;
                 if (f.monthPreset === 'this_month' && (d.getFullYear() !== now.getFullYear() || d.getMonth() !== now.getMonth())) return false;
                 if (f.monthPreset === 'last_month') {
@@ -6158,6 +6184,12 @@
         let aiChatHistory = [];
         let isAiLoading = false;
         let activeAiReply = null;
+        let activeAiMsgMenuIdx = null;
+
+        function toggleAiMessageMenu(idx) {
+            activeAiMsgMenuIdx = activeAiMsgMenuIdx === idx ? null : idx;
+            renderAiChatMessages();
+        }
 
         function copyTextToClipboard(text, successMsg = 'Teks disalin.') {
             const clean = String(text || '');
@@ -6432,6 +6464,8 @@
             const container = document.getElementById('aiChatMessagesContainer');
             if (!container) return;
             const htmlMessages = aiChatHistory.map((msg, idx) => {
+                const showMenu = activeAiMsgMenuIdx === idx;
+                const cleanText = msg.role === 'user' ? msg.text : stripAiModelFooter(msg.text);
                 const replyBlock = msg.replyTo
                     ? `<div class="mb-2 pl-2 py-1 rounded-md border-l-2 text-[11px] ${msg.role === 'user' ? 'bg-black/15 border-white/70 text-white/90' : 'surface-card ink-secondary'}" ${msg.role === 'user' ? '' : 'style="border-color: var(--brand);"'}>
                             <span class="font-semibold block">${msg.replyTo.role === 'user' ? 'Pesanmu' : 'Asisten AI'}</span>
@@ -6440,57 +6474,63 @@
                     : '';
 
                 if (msg.role === 'user') {
-                    return `
-                        <div class="flex flex-col items-end gap-1">
-                            <div class="max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 btn-primary">
-                                ${replyBlock}
-                                <p class="leading-relaxed whitespace-pre-wrap select-text">${escHtml(msg.text)}</p>
-                            </div>
-                            <div class="flex items-center gap-1 select-none">
-                                <button type="button" onclick="copyAiMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
+                    const userMenu = showMenu
+                        ? `<div class="flex items-center gap-1 select-none">
+                                <button type="button" onclick="copyAiMessage(${idx}); toggleAiMessageMenu(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1">
                                     <i class="fa-regular fa-copy text-[10px]" aria-hidden="true"></i>
                                     <span>Salin</span>
                                 </button>
-                                <button type="button" onclick="setAiReplyTarget(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
+                                <button type="button" onclick="setAiReplyTarget(${idx}); toggleAiMessageMenu(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1">
                                     <i class="fa-solid fa-reply text-[10px]" aria-hidden="true"></i>
                                     <span>Balas</span>
                                 </button>
-                                <button type="button" onclick="retryAiUserMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
+                                <button type="button" onclick="toggleAiMessageMenu(${idx}); retryAiUserMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1">
                                     <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
                                     <span>Kirim ulang</span>
                                 </button>
+                           </div>`
+                        : '';
+                    return `
+                        <div class="flex flex-col items-end gap-1">
+                            <div onclick="toggleAiMessageMenu(${idx})" class="max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 btn-primary cursor-pointer">
+                                ${replyBlock}
+                                <p class="leading-relaxed whitespace-pre-wrap select-text">${escHtml(cleanText)}</p>
                             </div>
+                            ${userMenu}
                         </div>`;
                 }
 
-                const errorRecoveryBtns = msg.isError && msg.retryText
-                    ? `
-                        <button type="button" onclick="copyFailedUserMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg tone-amber text-[11px] font-medium flex items-center gap-1">
-                            <i class="fa-regular fa-copy text-[10px]" aria-hidden="true"></i>
-                            <span>Salin pesanku</span>
-                        </button>
-                        <button type="button" onclick="retryAiUserMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg tone-brand text-[11px] font-medium flex items-center gap-1">
-                            <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
-                            <span>Coba lagi</span>
-                        </button>`
-                    : `
-                        <button type="button" onclick="copyAiMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
-                            <i class="fa-regular fa-copy text-[10px]" aria-hidden="true"></i>
-                            <span>Salin</span>
-                        </button>
-                        <button type="button" onclick="setAiReplyTarget(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1 hover:opacity-80">
-                            <i class="fa-solid fa-reply text-[10px]" aria-hidden="true"></i>
-                            <span>Balas</span>
-                        </button>`;
+                const aiMenu = showMenu
+                    ? (msg.isError && msg.retryText
+                        ? `<div class="flex items-center flex-wrap gap-1 select-none">
+                                <button type="button" onclick="copyFailedUserMessage(${idx}); toggleAiMessageMenu(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg tone-amber text-[11px] font-medium flex items-center gap-1">
+                                    <i class="fa-regular fa-copy text-[10px]" aria-hidden="true"></i>
+                                    <span>Salin pesanku</span>
+                                </button>
+                                <button type="button" onclick="toggleAiMessageMenu(${idx}); retryAiUserMessage(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg tone-brand text-[11px] font-medium flex items-center gap-1">
+                                    <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
+                                    <span>Coba lagi</span>
+                                </button>
+                           </div>`
+                        : `<div class="flex items-center flex-wrap gap-1 select-none">
+                                <button type="button" onclick="copyAiMessage(${idx}); toggleAiMessageMenu(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1">
+                                    <i class="fa-regular fa-copy text-[10px]" aria-hidden="true"></i>
+                                    <span>Salin</span>
+                                </button>
+                                <button type="button" onclick="setAiReplyTarget(${idx}); toggleAiMessageMenu(${idx})" class="min-h-[28px] px-2 py-1 rounded-lg surface-subtle ink-secondary text-[11px] font-medium flex items-center gap-1">
+                                    <i class="fa-solid fa-reply text-[10px]" aria-hidden="true"></i>
+                                    <span>Balas</span>
+                                </button>
+                           </div>`)
+                    : '';
 
                 return `
                     <div class="flex flex-col items-start gap-1">
-                        <div class="max-w-[90%] rounded-2xl rounded-tl-sm ${msg.isError ? 'tone-danger' : 'surface-subtle ink-primary'} px-3.5 py-2.5 ai-chat-bubble select-text">
-                            ${formatMarkdownToHtml(msg.text)}
+                        <div onclick="toggleAiMessageMenu(${idx})" class="max-w-[90%] rounded-2xl rounded-tl-sm ${msg.isError ? 'tone-danger' : 'surface-subtle ink-primary'} px-3.5 py-2.5 ai-chat-bubble select-text cursor-pointer">
+                            ${formatMarkdownToHtml(cleanText)}
+                            ${msg.isError && msg.retryText ? '<p class="text-[11px] font-medium mt-1.5">Ketuk pesan ini untuk salin atau kirim ulang</p>' : ''}
                         </div>
-                        <div class="flex items-center flex-wrap gap-1 select-none">
-                            ${errorRecoveryBtns}
-                        </div>
+                        ${aiMenu}
                     </div>`;
             }).join('');
             const loading = isAiLoading
@@ -6637,7 +6677,7 @@
             aiChatHistory.push(replyText
                 ? {
                     role: 'assistant',
-                    text: `${replyText}\n\n*Model: ${GEMINI_MODEL}*`,
+                    text: replyText,
                     time: new Date().toISOString()
                 }
                 : {

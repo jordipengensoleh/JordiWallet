@@ -28,6 +28,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _otherWalletsExpanded = false;
   String _txQuickFilter = 'all'; // all | current_month | income | expense | topup | transfer
+  DateTime? _selectedDate;
   bool _txExpanded = false;
   final _searchCtrl = TextEditingController();
 
@@ -560,8 +561,36 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Riwayat transaksi', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
-                  Text('${filteredTx.length} catatan', style: kTabular.copyWith(fontSize: 12, color: c.inkSecondary)),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Riwayat transaksi', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                      Text('${filteredTx.length} catatan', style: kTabular.copyWith(fontSize: 11, color: c.inkSecondary)),
+                    ],
+                  ),
+                  if (_selectedDate == null)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      onPressed: _pickFilterDate,
+                      icon: const Icon(Icons.calendar_today_outlined, size: 14),
+                      label: const Text('Pilih tanggal', style: TextStyle(fontSize: 12)),
+                    )
+                  else
+                    InputChip(
+                      avatar: Icon(Icons.calendar_today_outlined, size: 14, color: c.brandInk),
+                      label: Text(
+                        formatMediumDate(_selectedDate!.toIso8601String()),
+                        style: kTabular.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: c.brandInk),
+                      ),
+                      backgroundColor: c.brandSoft,
+                      side: BorderSide(color: c.brandBorder),
+                      onPressed: _pickFilterDate,
+                      onDeleted: () => setState(() => _selectedDate = null),
+                      deleteIconColor: c.brandInk,
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -581,8 +610,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     for (final chip in const [
                       ('all', 'Semua'),
                       ('current_month', 'Bulan ini'),
-                      ('expense', 'Keluar'),
                       ('income', 'Masuk'),
+                      ('expense', 'Keluar'),
                       ('topup', '+ Saldo'),
                       ('transfer', 'Pindah'),
                     ])
@@ -591,7 +620,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: ChoiceChip(
                           label: Text(chip.$2, style: const TextStyle(fontSize: 12)),
                           selected: _txQuickFilter == chip.$1,
-                          onSelected: (_) => setState(() => _txQuickFilter = chip.$1),
+                          onSelected: (_) => setState(() {
+                            _txQuickFilter = chip.$1;
+                            if (chip.$1 == 'current_month') _selectedDate = null;
+                          }),
                         ),
                       ),
                   ],
@@ -624,13 +656,42 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _pickFilterDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? now,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 2, 12, 31),
+      helpText: 'Pilih tanggal transaksi',
+      cancelText: 'Batal',
+      confirmText: 'Pilih',
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedDate = DateTime(picked.year, picked.month, picked.day);
+        if (_txQuickFilter == 'current_month') _txQuickFilter = 'all';
+      });
+    }
+  }
+
   List<WalletTransaction> _filterTransactions(List<WalletTransaction> list) {
     final now = DateTime.now();
     final q = _searchCtrl.text.trim().toLowerCase();
     return list.where((tx) {
+      final d = DateTime.tryParse(tx.date)?.toLocal();
+      if (_selectedDate != null) {
+        if (d == null ||
+            d.year != _selectedDate!.year ||
+            d.month != _selectedDate!.month ||
+            d.day != _selectedDate!.day) {
+          return false;
+        }
+      }
       if (_txQuickFilter == 'current_month') {
-        final d = DateTime.tryParse(tx.date)?.toLocal();
         if (d == null || d.month != now.month || d.year != now.year) return false;
+      } else if (_txQuickFilter == 'income') {
+        if (tx.type != 'income' && tx.type != 'topup') return false;
       } else if (_txQuickFilter != 'all' && tx.type != _txQuickFilter) {
         return false;
       }

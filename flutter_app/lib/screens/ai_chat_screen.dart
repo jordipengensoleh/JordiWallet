@@ -277,14 +277,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   Widget _bubble(AppColors c, WalletStore s, AiChatMessage msg) {
     final isUser = msg.role == 'user';
-    final displayText = isUser ? msg.text : msg.text.replaceAll('**', '');
+    final cleanText = isUser ? msg.text : stripAiModelFooter(msg.text);
+    final displayText = isUser ? cleanText : cleanText.replaceAll('**', '');
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        children: [
-          Container(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Align(
+        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+        child: GestureDetector(
+          onTap: () => _openMessageMenu(context, s, msg),
+          onLongPress: () => _openMessageMenu(context, s, msg),
+          child: Container(
             constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.85),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
@@ -330,80 +333,137 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 ],
                 SelectableText(
                   displayText,
+                  onTap: () => _openMessageMenu(context, s, msg),
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.45,
                     color: isUser ? Colors.white : (msg.isError ? c.dangerInk : c.inkPrimary),
                   ),
                 ),
+                if (msg.isError && msg.retryText != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Ketuk pesan ini untuk salin atau kirim ulang',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.dangerInk),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 6,
-            children: [
-              if (isUser) ...[
-                _msgActionBtn(c, Icons.copy, 'Salin', () => _copy(msg.text, 'Pesanmu disalin.')),
-                _msgActionBtn(c, Icons.reply, 'Balas', () {
-                  s.setAiReplyTarget(msg);
-                  _inputFocus.requestFocus();
-                }),
-                _msgActionBtn(c, Icons.refresh, 'Kirim ulang', () => _send(msg.text, overrideReply: msg.replyTo)),
-              ] else if (msg.isError && msg.retryText != null) ...[
-                _msgActionBtn(
-                  c,
-                  Icons.copy,
-                  'Salin pesanku',
-                  () => _copy(msg.retryText!, 'Pesanmu yang gagal terkirim disalin.'),
-                  bg: c.amberSoft,
-                  fg: c.amberInk,
-                ),
-                _msgActionBtn(
-                  c,
-                  Icons.refresh,
-                  'Coba lagi',
-                  () => _send(msg.retryText!, overrideReply: msg.retryReplyTo),
-                  bg: c.brandSoft,
-                  fg: c.brandInk,
-                ),
-              ] else ...[
-                _msgActionBtn(c, Icons.copy, 'Salin', () => _copy(stripAiModelFooter(msg.text), 'Balasan AI disalin.')),
-                _msgActionBtn(c, Icons.reply, 'Balas', () {
-                  s.setAiReplyTarget(msg);
-                  _inputFocus.requestFocus();
-                }),
-              ],
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _msgActionBtn(
-    AppColors c,
-    IconData icon,
-    String label,
-    VoidCallback onTap, {
-    Color? bg,
-    Color? fg,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          color: bg ?? c.bgSubtle,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
+  Future<void> _openMessageMenu(BuildContext context, WalletStore s, AiChatMessage msg) {
+    final c = AppColors.of(context);
+    final isUser = msg.role == 'user';
+    final cleanText = isUser ? msg.text : stripAiModelFooter(msg.text);
+    final preview = cleanText.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: c.bgCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 13, color: fg ?? c.inkSecondary),
-            const SizedBox(width: 4),
-            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: fg ?? c.inkSecondary)),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(color: c.borderStrong, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: c.bgSubtle, borderRadius: BorderRadius.circular(10)),
+              child: Text(
+                preview,
+                style: TextStyle(fontSize: 12, color: c.inkSecondary),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (isUser) ...[
+              ListTile(
+                leading: Icon(Icons.copy_outlined, size: 20, color: c.inkPrimary),
+                title: Text('Salin', style: TextStyle(fontSize: 14, color: c.inkPrimary)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _copy(msg.text, 'Pesanmu disalin.');
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.reply_outlined, size: 20, color: c.inkPrimary),
+                title: Text('Balas', style: TextStyle(fontSize: 14, color: c.inkPrimary)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  s.setAiReplyTarget(msg);
+                  _inputFocus.requestFocus();
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.refresh, size: 20, color: c.brandInk),
+                title: Text('Kirim ulang', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.brandInk)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _send(msg.text, overrideReply: msg.replyTo);
+                },
+              ),
+            ] else if (msg.isError && msg.retryText != null) ...[
+              ListTile(
+                leading: Icon(Icons.copy_outlined, size: 20, color: c.amberInk),
+                title: Text('Salin pesan yang gagal terkirim', style: TextStyle(fontSize: 14, color: c.inkPrimary)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _copy(msg.retryText!, 'Pesanmu yang gagal terkirim disalin.');
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.refresh, size: 20, color: c.brandInk),
+                title: Text('Kirim ulang', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.brandInk)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _send(msg.retryText!, overrideReply: msg.retryReplyTo);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.error_outline, size: 20, color: c.inkSecondary),
+                title: Text('Salin pesan error', style: TextStyle(fontSize: 14, color: c.inkSecondary)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _copy(cleanText, 'Pesan error disalin.');
+                },
+              ),
+            ] else ...[
+              ListTile(
+                leading: Icon(Icons.copy_outlined, size: 20, color: c.inkPrimary),
+                title: Text('Salin', style: TextStyle(fontSize: 14, color: c.inkPrimary)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _copy(cleanText, 'Balasan AI disalin.');
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.reply_outlined, size: 20, color: c.inkPrimary),
+                title: Text('Balas', style: TextStyle(fontSize: 14, color: c.inkPrimary)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  s.setAiReplyTarget(msg);
+                  _inputFocus.requestFocus();
+                },
+              ),
+            ],
           ],
         ),
       ),
