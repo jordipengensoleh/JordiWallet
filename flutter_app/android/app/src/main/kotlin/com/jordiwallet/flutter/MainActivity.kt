@@ -19,14 +19,31 @@ class MainActivity : FlutterActivity() {
                         JordiWalletWidgetProvider.PREFS_NAME,
                         Context.MODE_PRIVATE
                     )
-                    prefs.edit()
-                        .putString("totalBalance", call.argument<String>("totalBalance") ?: "Rp 0")
-                        .putString("safeSpendable", call.argument<String>("safeSpendable") ?: "Rp 0")
-                        .putString("unpaidInstallment", call.argument<String>("unpaidInstallment") ?: "Lunas")
-                        .putString("installmentMeta", call.argument<String>("installmentMeta") ?: "")
-                        .putString("savingsSummary", call.argument<String>("savingsSummary") ?: "")
-                        .putString("updatedAt", call.argument<String>("updatedAt") ?: "")
-                        .apply()
+                    val editor = prefs.edit()
+                    val keys = listOf(
+                        "widgetStyle",
+                        "updatedAt",
+                        "totalBalance",
+                        "safeSpendable",
+                        "unpaidInstallment",
+                        "installmentMeta",
+                        "fav0Name", "fav0Bal",
+                        "fav1Name", "fav1Bal",
+                        "fav2Name", "fav2Bal",
+                        "fav3Name", "fav3Bal",
+                        "instPaidRatio",
+                        "savingsWalletLabel",
+                        "savingsAmount",
+                        "nextDueLabel",
+                        "monthIncome",
+                        "monthExpense",
+                        "wishlistSummary"
+                    )
+                    for (k in keys) {
+                        val v = call.argument<String>(k)
+                        if (v != null) editor.putString(k, v)
+                    }
+                    editor.apply()
 
                     val manager = AppWidgetManager.getInstance(applicationContext)
                     val ids = manager.getAppWidgetIds(

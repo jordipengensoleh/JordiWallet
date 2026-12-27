@@ -88,7 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 2. Home Screen Widget Info
+        // 2. Home Screen Widget Carousel & Style
         _sectionCard(
           c,
           child: Column(
@@ -98,13 +98,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Widget layar utama', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
-                  TonePill(text: 'Tersedia', bg: c.brandSoft, border: c.brandBorder, fg: c.brandInk),
+                  TonePill(text: '4 slide karosel', bg: c.brandSoft, border: c.brandBorder, fg: c.brandInk),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                'Pantau Total Saldo, Dana Siap Pakai, dan Sisa Cicilan Bulan Ini langsung dari layar utama HP tanpa membuka aplikasi. Tahan layar beranda HP -> pilih Widget -> JordiWallet.',
+                'Ketuk tombol ‹ / › langsung di widget untuk berganti tampilan: Ringkasan Saldo, 4 Dompet Favorit, Cicilan & Tabungan, dan Arus Kas Bulan Ini.',
                 style: TextStyle(fontSize: 12, height: 1.4, color: c.inkSecondary),
+              ),
+              const SizedBox(height: 12),
+              Text('Gaya warna widget', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.inkSecondary)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final opt in const [
+                    ('emerald', 'Emerald'),
+                    ('dark', 'Gelap'),
+                    ('light', 'Terang'),
+                  ]) ...[
+                    if (opt.$1 != 'emerald') const SizedBox(width: 8),
+                    Expanded(
+                      child: SelectableCardBox(
+                        selected: s.widgetStyle == opt.$1,
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                        onTap: () {
+                          s.setWidgetStyle(opt.$1);
+                          showAppSnack(context, 'Gaya widget diubah ke ${opt.$2}.');
+                        },
+                        child: Center(
+                          child: Text(
+                            opt.$2,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: s.widgetStyle == opt.$1 ? c.brandInk : c.inkPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 10),
               SizedBox(

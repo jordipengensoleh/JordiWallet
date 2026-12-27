@@ -14,6 +14,7 @@ const String _kGeminiKeyStorage = 'dompet_jordi_gemini_api_key';
 const String _kAiChatStorage = 'dompet_jordi_ai_chat_history';
 const String _kSupabaseSessionStorage = 'dompet_jordi_supabase_session';
 const String _kSupabaseMetaStorage = 'dompet_jordi_supabase_meta';
+const String _kWidgetStyleStorage = 'dompet_jordi_widget_style';
 const int kMaxFavoriteWallets = 4;
 
 class FinancialHealth {
@@ -58,6 +59,7 @@ class WalletStore extends ChangeNotifier {
   String? lastCloudBackupAt;
   String cloudSyncStatus = 'idle'; // idle | syncing | offline | error
   bool isCloudAuthBusy = false;
+  String widgetStyle = 'emerald'; // emerald | dark | light
 
   Timer? _autoBackupTimer;
   bool _syncInFlight = false;
@@ -70,6 +72,10 @@ class WalletStore extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     _loadState();
     geminiApiKey = (_prefs?.getString(_kGeminiKeyStorage) ?? '').trim();
+    final savedWStyle = _prefs?.getString(_kWidgetStyleStorage);
+    if (savedWStyle == 'emerald' || savedWStyle == 'dark' || savedWStyle == 'light') {
+      widgetStyle = savedWStyle!;
+    }
     _loadAiChat();
     _loadSupabaseLocal();
     isInitialized = true;
@@ -162,25 +168,64 @@ class WalletStore extends ChangeNotifier {
     );
   }
 
+  void setWidgetStyle(String style) {
+    if (style != 'emerald' && style != 'dark' && style != 'light') return;
+    widgetStyle = style;
+    _prefs?.setString(_kWidgetStyleStorage, style);
+    notifyListeners();
+    unawaited(syncHomeWidget());
+  }
+
   Future<void> syncHomeWidget() async {
-    final sm = getSavingsMetrics();
-    final inst = getInstallmentSummary();
+    final health = evaluateFinancialHealth();
+    final sm = health.sm;
+    final inst = health.inst;
     final total = displayMoney(getTotalAllBalance());
-    final safe = displayMoney(getTotalSafeSpendable());
+    final safe = displayMoney(health.totalSafe);
     final unpaid = inst.unpaidAmount > 0 ? displayMoney(inst.unpaidAmount) : 'Lunas';
     final instMeta = inst.billCount == 0
         ? 'Belum ada cicilan bulan ini'
         : inst.unpaidCount > 0
-            ? '${inst.unpaidCount} cicilan belum dibayar'
+            ? '${inst.unpaidCount} cicilan belum dibayar bulan ini'
             : 'Semua ${inst.billCount} cicilan bulan ini lunas';
-    final savText = '${sm.savingsWalletName}: ${displayMoney(sm.accumulated)}';
+
+    final favIds = state.favoriteWallets.where((id) => state.activeWallets.contains(id)).take(4).toList();
+    final favNames = favIds.map((id) => getWalletMeta(id).shortName).toList();
+    final favBalances = favIds.map((id) => displayMoney(walletBalance(id))).toList();
+
+    final instRatio = inst.billCount == 0 ? '0/0 bulan ini' : '${inst.paidCount}/${inst.billCount} dibayar bulan ini';
+    final nextDue = inst.nextDue == null
+        ? (inst.billCount > 0 ? 'Semua lunas' : 'Tidak ada')
+        : '${inst.nextDue!.item.name} · ${inst.nextDue!.status.daysToDue < 0 ? 'Telat ${inst.nextDue!.status.daysToDue.abs()}h' : (inst.nextDue!.status.daysToDue == 0 ? 'Hari ini' : 'H-${inst.nextDue!.status.daysToDue}')}';
+
+    final pendingWish = state.wishlist.where((w) => !w.isAchieved).toList();
+    String wishlistSummary;
+    if (pendingWish.isEmpty) {
+      wishlistSummary = 'Belum ada wishlist aktif';
+    } else {
+      final w = pendingWish.first;
+      final diff = w.price - health.totalSafe;
+      wishlistSummary = diff <= 0
+          ? 'Wishlist: ${w.title} · Aman dibeli'
+          : 'Wishlist: ${w.title} · Kurang ${displayMoney(diff)}';
+    }
+
     await HomeWidgetBridge.updateWidget(
+      widgetStyle: widgetStyle,
+      updatedAt: 'Update ${formatTimeHHMM(DateTime.now())}',
       totalBalance: total,
       safeSpendable: safe,
       unpaidInstallment: unpaid,
       installmentMeta: instMeta,
-      savingsSummary: savText,
-      updatedAt: 'Diperbarui ${formatTimeHHMM(DateTime.now())}',
+      favNames: favNames,
+      favBalances: favBalances,
+      instPaidRatio: instRatio,
+      savingsWalletLabel: 'Tabungan ${sm.savingsWalletName}',
+      savingsAmount: displayMoney(sm.accumulated),
+      nextDueLabel: nextDue,
+      monthIncome: displayMoney(health.monthIncome),
+      monthExpense: displayMoney(health.monthExpense),
+      wishlistSummary: wishlistSummary,
     );
   }
 

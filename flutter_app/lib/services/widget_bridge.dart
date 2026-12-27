@@ -4,21 +4,49 @@ class HomeWidgetBridge {
   static const MethodChannel _channel = MethodChannel('com.jordiwallet.flutter/widget');
 
   static Future<void> updateWidget({
+    required String widgetStyle, // emerald | dark | light
+    required String updatedAt,
+    // Slide 1: Ringkasan Saldo
     required String totalBalance,
     required String safeSpendable,
     required String unpaidInstallment,
     required String installmentMeta,
-    required String savingsSummary,
-    required String updatedAt,
+    // Slide 2: 4 Dompet Favorit
+    required List<String> favNames,
+    required List<String> favBalances,
+    // Slide 3: Cicilan & Tabungan
+    required String instPaidRatio,
+    required String savingsWalletLabel,
+    required String savingsAmount,
+    required String nextDueLabel,
+    // Slide 4: Arus Kas Bulan Ini & Wishlist
+    required String monthIncome,
+    required String monthExpense,
+    required String wishlistSummary,
   }) async {
     try {
       await _channel.invokeMethod('updateWidget', {
+        'widgetStyle': widgetStyle,
+        'updatedAt': updatedAt,
         'totalBalance': totalBalance,
         'safeSpendable': safeSpendable,
         'unpaidInstallment': unpaidInstallment,
         'installmentMeta': installmentMeta,
-        'savingsSummary': savingsSummary,
-        'updatedAt': updatedAt,
+        'fav0Name': favNames.isNotEmpty ? favNames[0] : '-',
+        'fav0Bal': favBalances.isNotEmpty ? favBalances[0] : '-',
+        'fav1Name': favNames.length > 1 ? favNames[1] : '-',
+        'fav1Bal': favBalances.length > 1 ? favBalances[1] : '-',
+        'fav2Name': favNames.length > 2 ? favNames[2] : '-',
+        'fav2Bal': favBalances.length > 2 ? favBalances[2] : '-',
+        'fav3Name': favNames.length > 3 ? favNames[3] : '-',
+        'fav3Bal': favBalances.length > 3 ? favBalances[3] : '-',
+        'instPaidRatio': instPaidRatio,
+        'savingsWalletLabel': savingsWalletLabel,
+        'savingsAmount': savingsAmount,
+        'nextDueLabel': nextDueLabel,
+        'monthIncome': monthIncome,
+        'monthExpense': monthExpense,
+        'wishlistSummary': wishlistSummary,
       });
     } catch (_) {
       // Non-Android or widget not added yet — safe no-op.
