@@ -1,0 +1,789 @@
+import 'package:material_ui/material_ui.dart';
+import '../data/wallet_catalog.dart';
+import '../models/wallet_models.dart';
+import '../state/wallet_store.dart';
+import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
+import '../widgets/common_widgets.dart';
+import '../widgets/transaction_sheets.dart';
+import '../widgets/wallet_savings_sheets.dart';
+import 'wallet_detail_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  final WalletStore store;
+  final VoidCallback onOpenInstallments;
+  final VoidCallback onOpenAiChat;
+
+  const HomeScreen({
+    super.key,
+    required this.store,
+    required this.onOpenInstallments,
+    required this.onOpenAiChat,
+  });
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _otherWalletsExpanded = false;
+  String _txQuickFilter = 'all'; // all | current_month | income | expense | topup | transfer
+  bool _txExpanded = false;
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final s = widget.store;
+    final totalAll = s.getTotalAllBalance();
+    final totalSafe = s.getTotalSafeSpendable();
+    final sm = s.getSavingsMetrics();
+    final inst = s.getInstallmentSummary();
+    final health = s.evaluateFinancialHealth();
+    final favs = s.state.favoriteWallets.where((id) => s.state.activeWallets.contains(id)).toList();
+    final others = s.state.activeWallets.where((id) => !favs.contains(id)).toList();
+
+    final filteredTx = _filterTransactions(s.state.transactions);
+    final visibleTx = _txExpanded ? filteredTx : filteredTx.take(8).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      children: [
+        // Global savings alert if below target
+        if (sm.isBelowTarget || sm.isAtLimit) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.dangerSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: c.dangerBorder),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber_rounded, size: 18, color: c.dangerInk),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        sm.isBelowTarget
+                            ? 'Tabungan ${sm.savingsWalletName} terpakai'
+                            : 'Batas aman ${sm.savingsWalletName} habis',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.dangerInk),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        sm.isBelowTarget
+                            ? 'Saldo ${s.displayMoney(sm.sbBalance)} di bawah komitmen ${s.displayMoney(sm.totalCommitted)} (terpakai ${s.displayMoney(sm.encroachedAmount)}).'
+                            : 'Saldo pas di komitmen tabungan (${s.displayMoney(sm.totalCommitted)}). Gunakan dompet lain atau catat tabungan terpakai.',
+                        style: TextStyle(fontSize: 12, color: c.dangerInk, height: 1.35),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Hero Net Worth Card (the one bright moment on the screen)
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [c.heroStart, c.heroEnd],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Total saldo aktif', style: TextStyle(color: Color(0xFFD1FAE5), fontSize: 12, fontWeight: FontWeight.w500)),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: s.toggleHideBalance,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        s.state.hideBalance ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        size: 18,
+                        color: const Color(0xFFD1FAE5),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                s.displayMoney(totalAll),
+                style: kTabular.copyWith(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Dana siap pakai', style: TextStyle(color: Color(0xFFD1FAE5), fontSize: 11)),
+                          const SizedBox(height: 2),
+                          Text(
+                            s.displayMoney(totalSafe),
+                            style: kTabular.copyWith(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            sm.accumulated == 0 && sm.totalUsed > 0 ? 'Tabungan terpakai' : 'Tabungan terkunci',
+                            style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 11),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            s.displayMoney(sm.accumulated + (sm.isCurrentMonthFulfilled ? 0 : sm.currentMonthSaved)),
+                            style: kTabular.copyWith(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Quick Actions (4 quiet buttons)
+        Row(
+          children: [
+            _quickAction(c, Icons.arrow_upward, 'Keluar', c.dangerInk, () => showExpenseSheet(context, s)),
+            const SizedBox(width: 8),
+            _quickAction(c, Icons.arrow_downward, 'Masuk', c.brandInk, () => showIncomeSheet(context, s)),
+            const SizedBox(width: 8),
+            _quickAction(c, Icons.add_circle_outline, 'Tambah saldo', c.brandInk, () => showTopupSheet(context, s)),
+            const SizedBox(width: 8),
+            _quickAction(c, Icons.swap_horiz, 'Pindah', c.amberInk, () => showTransferSheet(context, s)),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // 4 Favorite Wallets Header
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Dompet favorit', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+            TextButton(
+              onPressed: () => showWalletManagerSheet(context, s),
+              child: const Text('Kelola dompet', style: TextStyle(fontSize: 12)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: favs.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+            childAspectRatio: 1.75,
+          ),
+          itemBuilder: (ctx, i) {
+            final wid = favs[i];
+            final m = s.getWalletMeta(wid);
+            final bal = s.walletBalance(wid);
+            return InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => WalletDetailScreen(store: s, walletId: wid)),
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: c.bgCard,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: c.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        WalletBadge(meta: m, size: 28, radius: 8, fontSize: 9),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            m.shortName,
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkPrimary),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => showTopupSheet(context, s, initialWallet: wid),
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: c.brandSoft,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: c.brandBorder),
+                            ),
+                            child: Icon(Icons.add, size: 16, color: c.brandInk),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.displayMoney(bal),
+                          style: kTabular.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(m.badge, style: TextStyle(fontSize: 11, color: c.inkMuted)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+
+        // Other Wallets collapsible drawer
+        if (others.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _otherWalletsExpanded = !_otherWalletsExpanded),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: c.bgCard,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: c.border),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Dompet lainnya (${others.length})', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.inkSecondary)),
+                  Icon(_otherWalletsExpanded ? Icons.expand_less : Icons.expand_more, size: 18, color: c.inkSecondary),
+                ],
+              ),
+            ),
+          ),
+          if (_otherWalletsExpanded) ...[
+            const SizedBox(height: 8),
+            ...others.map((wid) {
+              final m = s.getWalletMeta(wid);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: c.bgCard, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.border)),
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => WalletDetailScreen(store: s, walletId: wid)),
+                  ),
+                  child: Row(
+                    children: [
+                      WalletBadge(meta: m, size: 32, radius: 8, fontSize: 9),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(m.name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                            Text(s.displayMoney(s.walletBalance(wid)), style: kTabular.copyWith(fontSize: 12, color: c.inkSecondary)),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.add_circle_outline, size: 20, color: c.brandInk),
+                        onPressed: () => showTopupSheet(context, s, initialWallet: wid),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ],
+        ],
+        const SizedBox(height: 16),
+
+        // Savings Protection Card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: c.bgCard,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: c.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Proteksi tabungan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                      Text('Dompet: ${sm.savingsWalletName}', style: TextStyle(fontSize: 11, color: c.inkSecondary)),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => showSavingsTargetSheet(context, s),
+                        child: const Text('Target', style: TextStyle(fontSize: 12)),
+                      ),
+                      TextButton(
+                        onPressed: () => showSavingsDetailSheet(context, s),
+                        child: const Text('Detail', style: TextStyle(fontSize: 12)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _subBox(
+                      c,
+                      sm.accumulated == 0 && sm.totalUsed > 0 ? 'Tabungan terpakai' : 'Tabungan saat ini',
+                      s.displayMoney(sm.accumulated),
+                      c.brandInk,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _subBox(
+                      c,
+                      'Target ${sm.currentMonthName.split(' ').first}',
+                      '${s.displayMoney(sm.currentMonthSaved)} / ${s.displayMoney(sm.monthlyTarget)}',
+                      c.inkPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: sm.progressPct / 100,
+                  minHeight: 6,
+                  backgroundColor: c.bgSubtle,
+                  color: c.brand,
+                ),
+              ),
+              if (!sm.isCurrentMonthFulfilled && sm.isMonthTargetAchieved) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      final err = s.lockCurrentMonthSavings();
+                      showAppSnack(context, err ?? 'Target tabungan ${sm.currentMonthName} berhasil dikunci.', isError: err != null);
+                    },
+                    child: Text('Kunci tabungan ${sm.currentMonthName}'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Installments Summary Home Card
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: widget.onOpenInstallments,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: c.bgCard,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: c.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Cicilan bulan ini', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                    Row(
+                      children: [
+                        Text('${inst.paidCount}/${inst.billCount} lunas', style: kTabular.copyWith(fontSize: 12, color: c.inkSecondary)),
+                        const SizedBox(width: 4),
+                        Icon(Icons.chevron_right, size: 18, color: c.inkSecondary),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: _inlineMetric(c, 'Total', s.displayMoney(inst.totalThisMonth), c.inkPrimary)),
+                    Expanded(
+                      child: _inlineMetric(
+                        c,
+                        'Belum bayar',
+                        s.displayMoney(inst.unpaidAmount),
+                        inst.unpaidAmount > 0 ? c.dangerInk : c.brandInk,
+                      ),
+                    ),
+                    Expanded(
+                      child: _inlineMetric(
+                        c,
+                        'Bebas nanti',
+                        s.displayMoney(totalSafe - inst.unpaidAmount),
+                        (totalSafe - inst.unpaidAmount) < 0 ? c.dangerInk : c.brandInk,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // AI Assistant Smart Banner
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: widget.onOpenAiChat,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.bgCard,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: c.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: c.brandSoft,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: c.brandBorder),
+                  ),
+                  child: Icon(Icons.auto_awesome_outlined, size: 18, color: c.brandInk),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text('Asisten Keuangan AI', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                          const SizedBox(width: 8),
+                          TonePill(
+                            text: s.geminiApiKey.isNotEmpty ? 'Gemini 3.8 Flash' : 'Offline',
+                            bg: s.geminiApiKey.isNotEmpty ? c.brandSoft : c.bgSubtle,
+                            border: s.geminiApiKey.isNotEmpty ? c.brandBorder : c.border,
+                            fg: s.geminiApiKey.isNotEmpty ? c.brandInk : c.inkSecondary,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        health.message,
+                        style: TextStyle(fontSize: 12, color: c.inkSecondary),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, size: 18, color: c.inkSecondary),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Transaction History Section
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: c.bgCard,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: c.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Riwayat transaksi', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                  Text('${filteredTx.length} catatan', style: kTabular.copyWith(fontSize: 12, color: c.inkSecondary)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _searchCtrl,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search, size: 18),
+                  hintText: 'Cari catatan atau dompet',
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final chip in const [
+                      ('all', 'Semua'),
+                      ('current_month', 'Bulan ini'),
+                      ('expense', 'Keluar'),
+                      ('income', 'Masuk'),
+                      ('topup', '+ Saldo'),
+                      ('transfer', 'Pindah'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(chip.$2, style: const TextStyle(fontSize: 12)),
+                          selected: _txQuickFilter == chip.$1,
+                          onSelected: (_) => setState(() => _txQuickFilter = chip.$1),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (visibleTx.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text('Belum ada transaksi sesuai filter.', style: TextStyle(fontSize: 12, color: c.inkMuted)),
+                  ),
+                )
+              else
+                ...visibleTx.map((tx) => _txRow(c, s, tx)),
+              if (filteredTx.length > 8) ...[
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => setState(() => _txExpanded = !_txExpanded),
+                    child: Text(_txExpanded ? 'Ringkas riwayat' : 'Lihat semua (${filteredTx.length})'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<WalletTransaction> _filterTransactions(List<WalletTransaction> list) {
+    final now = DateTime.now();
+    final q = _searchCtrl.text.trim().toLowerCase();
+    return list.where((tx) {
+      if (_txQuickFilter == 'current_month') {
+        final d = DateTime.tryParse(tx.date)?.toLocal();
+        if (d == null || d.month != now.month || d.year != now.year) return false;
+      } else if (_txQuickFilter != 'all' && tx.type != _txQuickFilter) {
+        return false;
+      }
+      if (q.isNotEmpty) {
+        final wName = tx.type == 'transfer'
+            ? '${widget.store.getWalletMeta(tx.fromWallet).name} ${widget.store.getWalletMeta(tx.toWallet).name}'
+            : widget.store.getWalletMeta(tx.wallet).name;
+        final subLabel = getIncomeSubTypeLabel(tx.incomeSubType);
+        final catLabel = tx.type == 'expense' ? getExpenseCategory(tx.category).label : '';
+        final hay = '${tx.note} $wName $subLabel $catLabel'.toLowerCase();
+        if (!hay.contains(q)) return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  Widget _txRow(AppColors c, WalletStore s, WalletTransaction tx) {
+    final dateStr = formatShortDate(tx.date);
+    late Widget leading;
+    late String title;
+    late String sub;
+    late String amountStr;
+    late Color amountColor;
+
+    if (tx.type == 'expense') {
+      final cat = getExpenseCategory(tx.category);
+      final wm = s.getWalletMeta(tx.wallet);
+      leading = WalletBadge(meta: wm, size: 36, radius: 9, fontSize: 10);
+      title = tx.note.isEmpty ? cat.label : tx.note;
+      sub = '${wm.shortName} · ${cat.label} · $dateStr';
+      amountStr = '-${s.displayMoney(tx.amount)}';
+      amountColor = c.dangerInk;
+    } else if (tx.type == 'income' || tx.type == 'topup') {
+      final wm = s.getWalletMeta(tx.wallet);
+      final subLabel = getIncomeSubTypeLabel(tx.incomeSubType);
+      leading = WalletBadge(meta: wm, size: 36, radius: 9, fontSize: 10);
+      title = tx.note.isEmpty ? (tx.type == 'topup' ? 'Tambah Saldo' : 'Pemasukan') : tx.note;
+      sub = tx.type == 'topup'
+          ? '${wm.shortName} · Tambah Saldo${subLabel.isEmpty ? '' : ' · $subLabel'} · $dateStr'
+          : '${wm.shortName} · ${subLabel.isEmpty ? 'Pasif' : subLabel} · $dateStr';
+      amountStr = '+${s.displayMoney(tx.amount)}';
+      amountColor = c.brandInk;
+    } else {
+      final fm = s.getWalletMeta(tx.fromWallet);
+      final tm = s.getWalletMeta(tx.toWallet);
+      leading = Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(color: c.amberSoft, borderRadius: BorderRadius.circular(9), border: Border.all(color: c.amberBorder)),
+        child: Icon(Icons.swap_horiz, size: 18, color: c.amberInk),
+      );
+      title = tx.note.isEmpty ? 'Pindah Dana' : tx.note;
+      sub = '${fm.shortName} ke ${tm.shortName} · $dateStr';
+      amountStr = s.displayMoney(tx.amount);
+      amountColor = c.amberInk;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: c.bgSubtle, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          leading,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c.inkPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(sub, style: TextStyle(fontSize: 11, color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(amountStr, style: kTabular.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: amountColor)),
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.more_vert, size: 18, color: c.inkSecondary),
+            onSelected: (action) async {
+              if (action == 'edit') {
+                await showEditTransactionSheet(context, s, tx);
+              } else if (action == 'delete') {
+                final ok = await showConfirmDialog(
+                  context,
+                  title: 'Hapus transaksi?',
+                  message: 'Saldo dompet terkait akan otomatis disesuaikan kembali.',
+                  confirmLabel: 'Hapus',
+                );
+                if (ok) {
+                  s.deleteTransaction(tx.id);
+                  if (mounted) showAppSnack(context, 'Transaksi dihapus dan saldo disesuaikan.');
+                }
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'delete', child: Text('Hapus')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quickAction(AppColors c, IconData icon, String label, Color iconColor, VoidCallback onTap) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          decoration: BoxDecoration(
+            color: c.bgCard,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.border),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 18, color: iconColor),
+              const SizedBox(height: 6),
+              Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.inkPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _subBox(AppColors c, String label, String val, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: c.bgSubtle, borderRadius: BorderRadius.circular(10)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(fontSize: 11, color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text(val, style: kTabular.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: color), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
+      ),
+    );
+  }
+
+  Widget _inlineMetric(AppColors c, String label, String val, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 11, color: c.inkSecondary)),
+        const SizedBox(height: 2),
+        Text(val, style: kTabular.copyWith(fontSize: 13, fontWeight: FontWeight.w600, color: color), overflow: TextOverflow.ellipsis),
+      ],
+    );
+  }
+}

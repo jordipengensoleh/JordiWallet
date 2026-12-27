@@ -1,0 +1,123 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jordi_wallet/models/wallet_models.dart';
+import 'package:jordi_wallet/services/gemini_service.dart';
+import 'package:jordi_wallet/state/wallet_store.dart';
+import 'package:jordi_wallet/utils/formatters.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('HTML v2.0.2 JSON state restores cleanly into Flutter WalletState', () {
+    final htmlBackup = {
+      'theme': 'dark',
+      'activeWallets': ['cash', 'seabank', 'shopeepay'],
+      'favoriteWallets': ['cash', 'seabank', 'shopeepay'],
+      'savingsWallet': 'seabank',
+      'wallets': {'cash': 250000, 'seabank': 1500000, 'shopeepay': 500000},
+      'seabankTarget': 500000,
+      'savings': {
+        'accumulated': 500000,
+        'monthlyTarget': 500000,
+        'history': [],
+        'usedHistory': [],
+      },
+      'installments': [
+        {
+          'id': 'inst_1',
+          'name': 'SPayLater HP',
+          'monthlyAmount': 200000,
+          'tenor': 3,
+          'initialPaid': 2,
+          'dueDay': 25,
+          'startMonth': '2026-10',
+          'notes': '',
+          'type': 'paylater',
+          'wallet': 'shopeepay',
+          'payments': [],
+        }
+      ],
+      'wishlist': [],
+      'transactions': [
+        {
+          'id': 'tx_1',
+          'type': 'topup',
+          'incomeSubType': 'pasif',
+          'wallet': 'cash',
+          'amount': 250000,
+          'note': 'Bonus',
+          'date': '2026-12-27T01:00:00.000Z',
+        }
+      ],
+    };
+
+    final restored = WalletState.fromJson(htmlBackup);
+    expect(restored.theme, 'dark');
+    expect(restored.wallets['shopeepay'], 500000);
+    expect(restored.transactions.first.incomeSubType, 'pasif');
+    expect(restored.installments.length, 1);
+
+    final reEncoded = jsonDecode(jsonEncode(restored.toJson())) as Map<String, dynamic>;
+    expect(reEncoded['savingsWallet'], 'seabank');
+  });
+
+  test('WalletStore topup Utama/Pasif & installment category auto-deduct preserve category total', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = WalletStore();
+    await store.init();
+
+    expect(store.addTopup(wallet: 'shopeepay', amount: 1000000, incomeSubType: 'utama', note: 'Saldo awal'), isNull);
+    expect(store.walletBalance('shopeepay'), 1000000);
+    expect(store.state.transactions.first.incomeSubType, 'utama');
+
+    expect(
+      store.saveInstallment(
+        name: 'Paylater A',
+        type: 'paylater',
+        monthlyAmount: 300000,
+        tenor: 6,
+        initialPaid: 1,
+        dueDay: 28,
+        startMonth: addMonthsToKey(getMonthKey(), -1),
+        wallet: 'shopeepay',
+        notes: '',
+      ),
+      isNull,
+    );
+    expect(
+      store.saveInstallment(
+        name: 'Paylater B',
+        type: 'paylater',
+        monthlyAmount: 200000,
+        tenor: 3,
+        initialPaid: 2,
+        dueDay: 28,
+        startMonth: addMonthsToKey(getMonthKey(), -2),
+        wallet: 'shopeepay',
+        notes: '',
+      ),
+      isNull,
+    );
+
+    final before = store.getInstallmentCategoryBreakdown().firstWhere((c) => c.meta.id == 'paylater');
+    expect(before.totalThisMonth, 500000);
+    expect(before.unpaidThisMonth, 500000);
+
+    final res = store.payInstallmentCategoryThisMonth('paylater');
+    expect(res.error, isNull);
+    expect(res.paidCount, 2);
+    expect(res.totalDeducted, 500000);
+    expect(store.walletBalance('shopeepay'), 500000);
+
+    final after = store.getInstallmentCategoryBreakdown().firstWhere((c) => c.meta.id == 'paylater');
+    expect(after.totalThisMonth, 500000);
+    expect(after.paidThisMonth, 500000);
+    expect(after.unpaidThisMonth, 0);
+  });
+
+  test('Gemini model is locked to gemini-3.8-flash and footer stripping works', () {
+    expect(kGeminiModel, 'gemini-3.8-flash');
+    expect(stripAiModelFooter('Jawaban singkat\n\n*Model: gemini-3.8-flash*'), 'Jawaban singkat');
+  });
+}
