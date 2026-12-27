@@ -5457,38 +5457,42 @@
             const newAmount = parseRupiahInput(document.getElementById('editTxAmountInput').value);
             if (newAmount <= 0) { showToast('Nominal harus lebih dari Rp 0.', 'error'); return; }
 
-            if (oldTx.type === 'expense') state.wallets[oldTx.wallet] = (state.wallets[oldTx.wallet] || 0) + oldTx.amount;
-            else if (oldTx.type === 'income' || oldTx.type === 'topup') state.wallets[oldTx.wallet] = Math.max(0, (state.wallets[oldTx.wallet] || 0) - oldTx.amount);
-            else if (oldTx.type === 'transfer') {
-                state.wallets[oldTx.fromWallet] = (state.wallets[oldTx.fromWallet] || 0) + oldTx.amount;
-                state.wallets[oldTx.toWallet] = Math.max(0, (state.wallets[oldTx.toWallet] || 0) - oldTx.amount);
-            }
+            const deltas = {};
+            const addDelta = (wid, d) => { if (wid && d) deltas[wid] = (deltas[wid] || 0) + d; };
 
             if (oldTx.type === 'transfer') {
                 const nf = document.getElementById('editTxFromWalletSelect').value;
                 const nt = document.getElementById('editTxToWalletSelect').value;
                 if (nf === nt) {
-                    state.wallets[oldTx.fromWallet] -= oldTx.amount;
-                    state.wallets[oldTx.toWallet] += oldTx.amount;
                     showToast('Dompet asal dan tujuan tidak boleh sama.', 'error');
                     return;
                 }
-                state.wallets[nf] = (state.wallets[nf] || 0) - newAmount;
-                state.wallets[nt] = (state.wallets[nt] || 0) + newAmount;
+                addDelta(oldTx.fromWallet, oldTx.amount);
+                addDelta(oldTx.toWallet, -oldTx.amount);
+                addDelta(nf, -newAmount);
+                addDelta(nt, newAmount);
                 oldTx.fromWallet = nf;
                 oldTx.toWallet = nt;
             } else {
                 const nw = document.getElementById('editTxWalletSelect').value;
                 if (oldTx.type === 'expense') {
-                    state.wallets[nw] = (state.wallets[nw] || 0) - newAmount;
+                    addDelta(oldTx.wallet, oldTx.amount);
+                    addDelta(nw, -newAmount);
                     oldTx.category = document.getElementById('editTxCategorySelect').value;
                 } else {
-                    state.wallets[nw] = (state.wallets[nw] || 0) + newAmount;
+                    addDelta(oldTx.wallet, -oldTx.amount);
+                    addDelta(nw, newAmount);
                     const incSel = document.getElementById('editTxIncomeTypeSelect');
                     if (incSel && (oldTx.type === 'income' || oldTx.type === 'topup')) oldTx.incomeSubType = incSel.value;
                 }
                 oldTx.wallet = nw;
             }
+
+            Object.keys(deltas).forEach(wid => {
+                if (deltas[wid] !== 0) {
+                    state.wallets[wid] = Math.max(0, (state.wallets[wid] || 0) + deltas[wid]);
+                }
+            });
 
             oldTx.amount = newAmount;
             oldTx.date = buildIsoFromDateInput(document.getElementById('editTxDateInput').value);

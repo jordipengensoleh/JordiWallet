@@ -61,6 +61,9 @@ class WalletStore extends ChangeNotifier {
   Timer? _autoBackupTimer;
   bool _syncInFlight = false;
   bool _pendingSync = false;
+  int _idSeq = 0;
+
+  String _nextId(String prefix) => '${prefix}_${DateTime.now().millisecondsSinceEpoch}_${++_idSeq}';
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -709,7 +712,7 @@ class WalletStore extends ChangeNotifier {
       if (bal < amount) {
         return 'Saldo ${sm.savingsWalletName} (${formatRupiah(bal)}) tidak cukup.';
       }
-      linkedTxId = 'tx_${DateTime.now().millisecondsSinceEpoch}';
+      linkedTxId = _nextId('tx');
       state.wallets[sm.savingsWalletId] = bal - amount;
       state.transactions.insert(
         0,
@@ -830,7 +833,7 @@ class WalletStore extends ChangeNotifier {
     state.transactions.insert(
       0,
       WalletTransaction(
-        id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
+        id: _nextId('tx'),
         type: 'expense',
         wallet: wallet,
         category: category,
@@ -933,7 +936,7 @@ class WalletStore extends ChangeNotifier {
     state.transactions.insert(
       0,
       WalletTransaction(
-        id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
+        id: _nextId('tx'),
         type: 'topup',
         incomeSubType: incomeSubType,
         wallet: wallet,
@@ -967,7 +970,7 @@ class WalletStore extends ChangeNotifier {
     state.transactions.insert(
       0,
       WalletTransaction(
-        id: 'tx_${DateTime.now().millisecondsSinceEpoch}',
+        id: _nextId('tx'),
         type: 'transfer',
         fromWallet: fromWallet,
         toWallet: toWallet,
@@ -1000,40 +1003,42 @@ class WalletStore extends ChangeNotifier {
     if (newAmount <= 0) return 'Nominal harus lebih dari Rp 0.';
     final tx = state.transactions[idx];
 
-    // Revert previous wallet impact
-    if (tx.type == 'expense' && tx.wallet != null) {
-      state.wallets[tx.wallet!] = walletBalance(tx.wallet!) + tx.amount;
-    } else if ((tx.type == 'income' || tx.type == 'topup') && tx.wallet != null) {
-      state.wallets[tx.wallet!] = (walletBalance(tx.wallet!) - tx.amount).clamp(0, 1 << 60);
-    } else if (tx.type == 'transfer' && tx.fromWallet != null && tx.toWallet != null) {
-      state.wallets[tx.fromWallet!] = walletBalance(tx.fromWallet!) + tx.amount;
-      state.wallets[tx.toWallet!] = (walletBalance(tx.toWallet!) - tx.amount).clamp(0, 1 << 60);
+    final deltas = <String, int>{};
+    void addDelta(String? wid, int d) {
+      if (wid == null || wid.isEmpty || d == 0) return;
+      deltas[wid] = (deltas[wid] ?? 0) + d;
     }
 
+    // Revert old impact and apply new impact via net signed delta (no intermediate clamping)
     if (tx.type == 'transfer') {
       final nf = fromWallet ?? tx.fromWallet!;
       final nt = toWallet ?? tx.toWallet!;
-      if (nf == nt) {
-        // Restore previous
-        state.wallets[tx.fromWallet!] = walletBalance(tx.fromWallet!) - tx.amount;
-        state.wallets[tx.toWallet!] = walletBalance(tx.toWallet!) + tx.amount;
-        return 'Dompet asal dan tujuan tidak boleh sama.';
-      }
-      state.wallets[nf] = walletBalance(nf) - newAmount;
-      state.wallets[nt] = walletBalance(nt) + newAmount;
+      if (nf == nt) return 'Dompet asal dan tujuan tidak boleh sama.';
+      addDelta(tx.fromWallet, tx.amount);
+      addDelta(tx.toWallet, -tx.amount);
+      addDelta(nf, -newAmount);
+      addDelta(nt, newAmount);
       tx.fromWallet = nf;
       tx.toWallet = nt;
     } else {
       final nw = wallet ?? tx.wallet!;
       if (tx.type == 'expense') {
-        state.wallets[nw] = walletBalance(nw) - newAmount;
+        addDelta(tx.wallet, tx.amount);
+        addDelta(nw, -newAmount);
         if (category != null) tx.category = category;
       } else {
-        state.wallets[nw] = walletBalance(nw) + newAmount;
+        addDelta(tx.wallet, -tx.amount);
+        addDelta(nw, newAmount);
         if (incomeSubType != null) tx.incomeSubType = incomeSubType;
       }
       tx.wallet = nw;
     }
+
+    deltas.forEach((wid, d) {
+      if (d != 0) {
+        state.wallets[wid] = (walletBalance(wid) + d).clamp(0, 1 << 60);
+      }
+    });
 
     tx.amount = newAmount;
     tx.date = date.toIso8601String();

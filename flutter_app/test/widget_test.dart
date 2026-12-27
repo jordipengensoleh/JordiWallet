@@ -120,4 +120,59 @@ void main() {
     expect(kGeminiModel, 'gemini-3.8-flash');
     expect(stripAiModelFooter('Jawaban singkat\n\n*Model: gemini-3.8-flash*'), 'Jawaban singkat');
   });
+
+  test('Editing income/topup metadata after spending does NOT inflate wallet balance', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = WalletStore();
+    await store.init();
+
+    // User adds 1,000,000 income ("Remunerasi"), then spends 800,000 -> balance is 200,000
+    expect(store.addTopup(wallet: 'bjb', amount: 1000000, incomeSubType: 'utama', note: 'Remunerasi'), isNull);
+    final incomeTxId = store.state.transactions.first.id;
+    expect(store.addExpense(wallet: 'bjb', amount: 800000, category: 'makan', note: 'Belanja'), isNull);
+    expect(store.walletBalance('bjb'), 200000);
+
+    // Edit ONLY note & subtype ("Remunerasi" -> "Gaji", utama -> gaji) keeping same 1,000,000 amount
+    final err1 = store.editTransaction(
+      txId: incomeTxId,
+      newAmount: 1000000,
+      note: 'Gaji',
+      date: DateTime(2026, 12, 22),
+      wallet: 'bjb',
+      incomeSubType: 'gaji',
+    );
+    expect(err1, isNull);
+    expect(store.walletBalance('bjb'), 200000);
+
+    // Also test adjusting amount slightly (1,000,000 -> 950,000): balance must drop by exact 50,000 -> 150,000
+    final err2 = store.editTransaction(
+      txId: incomeTxId,
+      newAmount: 950000,
+      note: 'Gaji',
+      date: DateTime(2026, 12, 22),
+      wallet: 'bjb',
+      incomeSubType: 'gaji',
+    );
+    expect(err2, isNull);
+    expect(store.walletBalance('bjb'), 150000);
+
+    // Also test transfer note edit after recipient spent money
+    expect(store.addTransfer(fromWallet: 'bjb', toWallet: 'cash', amount: 100000, note: 'Tarik'), isNull);
+    final transferTxId = store.state.transactions.first.id;
+    expect(store.addExpense(wallet: 'cash', amount: 80000, category: 'jajan', note: 'Kopi'), isNull);
+    expect(store.walletBalance('bjb'), 50000);
+    expect(store.walletBalance('cash'), 20000);
+
+    final err3 = store.editTransaction(
+      txId: transferTxId,
+      newAmount: 100000,
+      note: 'Tarik tunai',
+      date: DateTime(2026, 12, 27),
+      fromWallet: 'bjb',
+      toWallet: 'cash',
+    );
+    expect(err3, isNull);
+    expect(store.walletBalance('bjb'), 50000);
+    expect(store.walletBalance('cash'), 20000);
+  });
 }
