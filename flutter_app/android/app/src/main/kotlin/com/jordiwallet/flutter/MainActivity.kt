@@ -30,7 +30,7 @@ class MainActivity : FlutterActivity() {
 
     private fun captureQuickAction(intent: Intent?, notifyLiveChannel: Boolean) {
         val action = intent?.getStringExtra("quick_action") ?: return
-        if (action != "expense" && action != "income" && action != "topup") return
+        if (action != "expense" && action != "income" && action != "topup" && action != "bills") return
         intent.removeExtra("quick_action")
         JordiWalletWidgetProvider.closeAllQuickAddMenus(applicationContext)
         if (notifyLiveChannel && widgetChannel != null) {
@@ -91,11 +91,25 @@ class MainActivity : FlutterActivity() {
                         "nextDueLabel",
                         "monthIncome",
                         "monthExpense",
-                        "wishlistSummary"
+                        "wishlistSummary",
+                        "billsRatio",
+                        "billsPaidAmount",
+                        "billsUnpaidEstimate",
+                        "billsStatusLine"
                     )
                     for (k in keys) {
                         val v = call.argument<String>(k)
                         if (v != null) editor.putString(k, v)
+                    }
+                    // Sync app's hideBalance toggle into widget only when app toggle changed
+                    val appHide = call.argument<Boolean>("hideBalance")
+                    if (appHide != null) {
+                        val hasPrev = prefs.contains(JordiWalletWidgetProvider.KEY_LAST_APP_HIDE)
+                        val prevAppHide = prefs.getBoolean(JordiWalletWidgetProvider.KEY_LAST_APP_HIDE, false)
+                        if (!hasPrev || prevAppHide != appHide) {
+                            editor.putBoolean(JordiWalletWidgetProvider.KEY_PRIVACY_HIDDEN, appHide)
+                            editor.putBoolean(JordiWalletWidgetProvider.KEY_LAST_APP_HIDE, appHide)
+                        }
                     }
                     editor.apply()
 

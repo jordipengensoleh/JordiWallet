@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'screens/ai_chat_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/installments_screen.dart';
+import 'screens/monthly_bills_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/wishlist_screen.dart';
 import 'services/widget_bridge.dart';
@@ -148,6 +149,10 @@ class _MainShellState extends State<_MainShell> {
         showIncomeSheet(context, widget.store);
       } else if (action == 'topup') {
         showTopupSheet(context, widget.store);
+      } else if (action == 'bills') {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => MonthlyBillsScreen(store: widget.store)),
+        );
       }
     });
   }

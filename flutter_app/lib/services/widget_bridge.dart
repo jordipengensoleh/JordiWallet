@@ -44,6 +44,12 @@ class HomeWidgetBridge {
     required String monthIncome,
     required String monthExpense,
     required String wishlistSummary,
+    // Slide 5: Tagihan Bulanan
+    required String billsRatio,
+    required String billsPaidAmount,
+    required String billsUnpaidEstimate,
+    required String billsStatusLine,
+    required bool hideBalance,
   }) async {
     try {
       await _channel.invokeMethod('updateWidget', {
@@ -68,6 +74,11 @@ class HomeWidgetBridge {
         'monthIncome': monthIncome,
         'monthExpense': monthExpense,
         'wishlistSummary': wishlistSummary,
+        'billsRatio': billsRatio,
+        'billsPaidAmount': billsPaidAmount,
+        'billsUnpaidEstimate': billsUnpaidEstimate,
+        'billsStatusLine': billsStatusLine,
+        'hideBalance': hideBalance,
       });
     } catch (_) {
       // Non-Android or widget not added yet — safe no-op.

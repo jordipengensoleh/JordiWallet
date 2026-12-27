@@ -189,18 +189,20 @@ class WalletStore extends ChangeNotifier {
     final health = evaluateFinancialHealth();
     final sm = health.sm;
     final inst = health.inst;
-    final total = displayMoney(getTotalAllBalance());
-    final safe = displayMoney(health.totalSafe);
-    final unpaid = inst.unpaidAmount > 0 ? displayMoney(inst.unpaidAmount) : 'Lunas';
+    final bills = getMonthlyBillsSummary();
+    // Always send real formatted amounts + hideBalance flag so widget's own eye button can mask/unmask natively
+    final total = formatRupiah(getTotalAllBalance());
+    final safe = formatRupiah(health.totalSafe);
+    final unpaid = inst.unpaidAmount > 0 ? formatRupiah(inst.unpaidAmount) : 'Lunas';
     final instMeta = inst.billCount == 0
-        ? 'Belum ada cicilan bulan ini'
+        ? (bills.unpaidCount > 0 ? '${bills.unpaidCount} tagihan bulanan belum dibayar' : 'Belum ada cicilan bulan ini')
         : inst.unpaidCount > 0
             ? '${inst.unpaidCount} cicilan belum dibayar bulan ini'
             : 'Semua ${inst.billCount} cicilan bulan ini lunas';
 
     final favIds = state.favoriteWallets.where((id) => state.activeWallets.contains(id)).take(4).toList();
     final favNames = favIds.map((id) => getWalletMeta(id).shortName).toList();
-    final favBalances = favIds.map((id) => displayMoney(walletBalance(id))).toList();
+    final favBalances = favIds.map((id) => formatRupiah(walletBalance(id))).toList();
 
     final instRatio = inst.billCount == 0 ? '0/0 bulan ini' : '${inst.paidCount}/${inst.billCount} dibayar bulan ini';
     final nextDue = inst.nextDue == null
@@ -216,8 +218,15 @@ class WalletStore extends ChangeNotifier {
       final diff = w.price - health.totalSafe;
       wishlistSummary = diff <= 0
           ? 'Wishlist: ${w.title} · Aman dibeli'
-          : 'Wishlist: ${w.title} · Kurang ${displayMoney(diff)}';
+          : 'Wishlist: ${w.title} · Kurang ${formatRupiah(diff)}';
     }
+
+    final billsRatio = '${bills.paidCount}/${bills.totalCount} tagihan lunas bulan ini';
+    final billsStatusLine = bills.totalCount == 0
+        ? 'Ketuk untuk atur daftar tagihan bulanan'
+        : bills.unpaidCount == 0
+            ? 'Semua tagihan bulan ini sudah dibayar'
+            : 'Belum dibayar: ${bills.unpaidItems.take(3).map((b) => b.name).join(', ')}${bills.unpaidCount > 3 ? ' +${bills.unpaidCount - 3}' : ''}';
 
     await HomeWidgetBridge.updateWidget(
       widgetStyle: effectiveWidgetStyle,
@@ -230,11 +239,16 @@ class WalletStore extends ChangeNotifier {
       favBalances: favBalances,
       instPaidRatio: instRatio,
       savingsWalletLabel: 'Tabungan ${sm.savingsWalletName}',
-      savingsAmount: displayMoney(sm.accumulated),
+      savingsAmount: formatRupiah(sm.accumulated),
       nextDueLabel: nextDue,
-      monthIncome: displayMoney(health.monthIncome),
-      monthExpense: displayMoney(health.monthExpense),
+      monthIncome: formatRupiah(health.monthIncome),
+      monthExpense: formatRupiah(health.monthExpense),
       wishlistSummary: wishlistSummary,
+      billsRatio: billsRatio,
+      billsPaidAmount: formatRupiah(bills.paidAmountThisMonth),
+      billsUnpaidEstimate: formatRupiah(bills.unpaidEstimateThisMonth),
+      billsStatusLine: billsStatusLine,
+      hideBalance: state.hideBalance,
     );
   }
 
