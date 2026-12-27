@@ -212,4 +212,63 @@ void main() {
     store.setWidgetStyle('glass');
     expect(store.widgetStyle, 'modern_glass');
   });
+
+  test('Dana Siap Pakai reserves unpaid installments & monthly bills without double-deducting, and monthly bills auto-reset next month', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = WalletStore();
+    await store.init();
+
+    // Starter monthly bills exist by default (Listrik, Air, BPJS Kesehatan, JHT, Oli Motor)
+    expect(store.state.monthlyBills.length, 5);
+    expect(store.state.monthlyBills.any((b) => b.name == 'Listrik'), isTrue);
+    expect(store.state.monthlyBills.any((b) => b.name.contains('JHT')), isTrue);
+    expect(store.state.monthlyBills.any((b) => b.name == 'Oli Motor'), isTrue);
+
+    // User has Rp 1,000,000 in cash + unpaid HP installment Rp 500,000 due on the 25th
+    final dec = DateTime(2026, 12, 10);
+    expect(store.addTopup(wallet: 'cash', amount: 1000000, incomeSubType: 'utama', note: 'Gaji'), isNull);
+    expect(
+      store.saveInstallment(
+        name: 'Cicilan HP',
+        type: 'gadget',
+        monthlyAmount: 500000,
+        tenor: 12,
+        initialPaid: 0,
+        dueDay: 25,
+        startMonth: '2026-12',
+        wallet: 'cash',
+        notes: '',
+      ),
+      isNull,
+    );
+
+    // Before paying: Dana Siap Pakai = 1,000,000 - 500,000 = 500,000
+    expect(store.getTotalSafeSpendable(dec), 500000);
+
+    // Pay HP installment -> wallet becomes 500,000, reservation drops to 0 -> Dana Siap Pakai STAYS 500,000 (no double deduct!)
+    final instId = store.state.installments.first.id;
+    expect(store.payInstallment(installmentId: instId, date: dec), isNull);
+    expect(store.walletBalance('cash'), 500000);
+    expect(store.getTotalSafeSpendable(dec), 500000);
+
+    // Pay Listrik Rp 150,000 in December -> deducts wallet to 350,000, marks paid in 2026-12
+    expect(store.payMonthlyBill(billId: 'bill_listrik', amount: 150000, wallet: 'cash', date: dec), isNull);
+    expect(store.walletBalance('cash'), 350000);
+    final decBills = store.getMonthlyBillsSummary(dec);
+    expect(decBills.paidCount, 1);
+    expect(decBills.paidItems.first.bill.id, 'bill_listrik');
+    expect(decBills.paidItems.first.payment.amount, 150000);
+
+    // When month rolls over to January 2027 -> Listrik auto-resets to unpaid and reserves last paid Rp 150,000!
+    final jan = DateTime(2027, 1, 2);
+    final janBills = store.getMonthlyBillsSummary(jan);
+    expect(janBills.paidCount, 0);
+    expect(janBills.unpaidCount, 5);
+    expect(janBills.unpaidEstimateThisMonth, 150000);
+
+    // Undo December Listrik payment -> wallet refunded back to 500,000
+    store.undoMonthlyBillPaymentThisMonth('bill_listrik', dec);
+    expect(store.walletBalance('cash'), 500000);
+    expect(store.getMonthlyBillsSummary(dec).paidCount, 0);
+  });
 }

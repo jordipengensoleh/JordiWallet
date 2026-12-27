@@ -84,6 +84,7 @@ class WalletStore extends ChangeNotifier {
     isInitialized = true;
     notifyListeners();
     unawaited(syncHomeWidget());
+    unawaited(syncDueReminders());
   }
 
   void _loadState() {
@@ -104,6 +105,7 @@ class WalletStore extends ChangeNotifier {
   void _persistState({bool skipCloud = false}) {
     _prefs?.setString(_kStorageKey, jsonEncode(state.toJson()));
     unawaited(syncHomeWidget());
+    unawaited(syncDueReminders());
     if (!skipCloud) {
       _scheduleAutoBackup();
     }
@@ -296,7 +298,8 @@ class WalletStore extends ChangeNotifier {
     return total;
   }
 
-  int getTotalSafeSpendable() {
+  /// Cash outside locked savings BEFORE reserving unpaid installments & monthly bills.
+  int getTotalGrossSpendable() {
     final sm = getSavingsMetrics();
     final savId = savingsWalletId;
     final keys = {...state.activeWallets, ...state.wallets.keys};
@@ -305,6 +308,114 @@ class WalletStore extends ChangeNotifier {
       total += (k == savId) ? sm.safeToSpend : (state.wallets[k] ?? 0);
     }
     return total;
+  }
+
+  /// Unpaid monthly installments + unpaid monthly bills estimate reserved this month.
+  int getReservedObligationsThisMonth([DateTime? now]) {
+    final instUnpaid = getInstallmentSummary(now).unpaidAmount;
+    final billsUnpaid = getMonthlyBillsSummary(now).unpaidEstimateThisMonth;
+    return instUnpaid + billsUnpaid;
+  }
+
+  /// True spendable cash: deducts locked savings AND unpaid monthly installments + fixed bills.
+  /// Self-reconciling: paying an installment/bill lowers wallet balance AND clears its reservation.
+  int getTotalSafeSpendable([DateTime? now]) {
+    return getTotalGrossSpendable() - getReservedObligationsThisMonth(now);
+  }
+
+  MonthlyBillsSummary getMonthlyBillsSummary([DateTime? now]) {
+    final ref = now ?? DateTime.now();
+    final curKey = getMonthKey(ref);
+    final unpaidItems = <MonthlyBillItem>[];
+    final paidItems = <({MonthlyBillItem bill, MonthlyBillPayment payment})>[];
+    var paidAmount = 0;
+    var unpaidEstimate = 0;
+
+    for (final bill in state.monthlyBills) {
+      final paid = bill.paymentForMonth(curKey);
+      if (paid != null) {
+        paidItems.add((bill: bill, payment: paid));
+        paidAmount += paid.amount;
+      } else {
+        unpaidItems.add(bill);
+        unpaidEstimate += bill.effectiveEstimate;
+      }
+    }
+
+    return MonthlyBillsSummary(
+      monthKey: curKey,
+      totalCount: state.monthlyBills.length,
+      paidCount: paidItems.length,
+      unpaidCount: unpaidItems.length,
+      paidAmountThisMonth: paidAmount,
+      unpaidEstimateThisMonth: unpaidEstimate,
+      unpaidItems: unpaidItems,
+      paidItems: paidItems,
+    );
+  }
+
+  Future<void> syncDueReminders([DateTime? now]) async {
+    final ref = now ?? DateTime.now();
+    final reminders = <Map<String, dynamic>>[];
+
+    void scheduleForItem({
+      required int baseId,
+      required String title,
+      required int amount,
+      required int dueDay,
+      required String kind,
+    }) {
+      final maxDay = daysInMonth(ref.year, ref.month);
+      final clampedDay = dueDay.clamp(1, maxDay);
+      final dueDate = DateTime(ref.year, ref.month, clampedDay, 9, 0);
+      final h3Date = dueDate.subtract(const Duration(days: 3));
+      final amountText = amount > 0 ? ' (${formatRupiah(amount)})' : '';
+
+      if (h3Date.isAfter(ref)) {
+        reminders.add({
+          'id': baseId * 2,
+          'triggerAtMillis': h3Date.millisecondsSinceEpoch,
+          'title': 'Pengingat $kind · H-3',
+          'body': '$title$amountText jatuh tempo tanggal $clampedDay bulan ini.',
+        });
+      }
+      if (dueDate.isAfter(ref)) {
+        reminders.add({
+          'id': baseId * 2 + 1,
+          'triggerAtMillis': dueDate.millisecondsSinceEpoch,
+          'title': 'Jatuh tempo hari ini',
+          'body': '$title$amountText belum dibayar bulan ini.',
+        });
+      }
+    }
+
+    for (final it in state.installments) {
+      final st = getInstallmentStatus(it, ref);
+      if (st.billThisMonth) {
+        scheduleForItem(
+          baseId: it.id.hashCode.abs() % 400000 + 1000,
+          title: it.name,
+          amount: it.monthlyAmount,
+          dueDay: st.dueDay,
+          kind: 'cicilan',
+        );
+      }
+    }
+
+    final curKey = getMonthKey(ref);
+    for (final bill in state.monthlyBills) {
+      if (bill.dueDay != null && bill.paymentForMonth(curKey) == null) {
+        scheduleForItem(
+          baseId: bill.id.hashCode.abs() % 400000 + 500000,
+          title: bill.name,
+          amount: bill.effectiveEstimate,
+          dueDay: bill.dueDay!,
+          kind: 'tagihan',
+        );
+      }
+    }
+
+    await HomeWidgetBridge.syncDueReminders(reminders);
   }
 
   SavingsMetrics getSavingsMetrics() {
@@ -446,7 +557,7 @@ class WalletStore extends ChangeNotifier {
     return thisMonth > 0 ? thisMonth : lastMonth;
   }
 
-  InstallmentSummary getInstallmentSummary() {
+  InstallmentSummary getInstallmentSummary([DateTime? now]) {
     var totalThisMonth = 0;
     var paidAmount = 0;
     var unpaidAmount = 0;
@@ -462,7 +573,7 @@ class WalletStore extends ChangeNotifier {
     InstallmentWithStatus? nextDue;
 
     for (final it in state.installments) {
-      final s = getInstallmentStatus(it);
+      final s = getInstallmentStatus(it, now);
       if (s.isFinished) {
         finishedCount++;
       } else {
@@ -576,16 +687,19 @@ class WalletStore extends ChangeNotifier {
     });
 
     final totalSafe = getTotalSafeSpendable();
+    final grossSpendable = getTotalGrossSpendable();
     final inst = getInstallmentSummary();
+    final bills = getMonthlyBillsSummary();
+    final totalReserved = inst.unpaidAmount + bills.unpaidEstimateThisMonth;
     var level = 'safe';
     String msg;
 
     if (inst.overdueCount > 0) {
       level = 'danger';
       msg = 'Ada ${inst.overdueCount} cicilan telat bayar (${formatRupiah(inst.unpaidAmount)} belum dibayar bulan ini).';
-    } else if (inst.unpaidAmount > 0 && inst.unpaidAmount > totalSafe) {
+    } else if (totalReserved > 0 && totalReserved > grossSpendable) {
       level = 'danger';
-      msg = 'Dana siap pakai (${formatRupiah(totalSafe)}) kurang dari cicilan belum dibayar (${formatRupiah(inst.unpaidAmount)}).';
+      msg = 'Saldo siap pakai sebelum tagihan (${formatRupiah(grossSpendable)}) kurang ${formatRupiah(totalReserved - grossSpendable)} untuk cicilan & tagihan bulan ini.';
     } else if (sm.isBelowTarget) {
       level = 'danger';
       msg = 'Tabungan di ${sm.savingsWalletName} terpakai ${formatRupiah(sm.encroachedAmount)}. Rem pengeluaran atau catat Tabungan Terpakai.';
@@ -601,7 +715,7 @@ class WalletStore extends ChangeNotifier {
       msg = 'Pengeluaran bulan ini sudah ${((monthExpense / monthIncome) * 100).round()}% dari pemasukan (${formatRupiah(monthExpense)}).';
     } else {
       final topInfo = topKey != null ? ' Terbesar: ${getExpenseCategory(topKey).label} (${formatRupiah(topVal)}).' : '';
-      msg = 'Tabungan aman. Dana siap pakai di semua dompet: ${formatRupiah(totalSafe)}.$topInfo';
+      msg = 'Tabungan aman. Dana siap pakai bersih: ${formatRupiah(totalSafe)}.$topInfo';
     }
 
     return FinancialHealth(
@@ -1142,6 +1256,13 @@ class WalletStore extends ChangeNotifier {
         }
       }
     }
+    if (tx.monthlyBillId != null) {
+      for (final bill in state.monthlyBills) {
+        if (bill.id == tx.monthlyBillId) {
+          bill.payments.removeWhere((p) => p.txId == tx.id);
+        }
+      }
+    }
     if (tx.type == 'expense' && tx.wallet != null) {
       state.wallets[tx.wallet!] = walletBalance(tx.wallet!) + tx.amount;
     } else if ((tx.type == 'income' || tx.type == 'topup') && tx.wallet != null) {
@@ -1348,6 +1469,130 @@ class WalletStore extends ChangeNotifier {
 
   void deleteInstallment(String installmentId) {
     state.installments.removeWhere((x) => x.id == installmentId);
+    _persistState();
+    notifyListeners();
+  }
+
+  // ==========================================================
+  // MONTHLY RECURRING BILLS ACTIONS (AUTO-RESET PER MONTH)
+  // ==========================================================
+  String? saveMonthlyBill({
+    String? id,
+    required String name,
+    required int defaultAmount,
+    int? dueDay,
+    required String iconKey,
+    required String wallet,
+    required String notes,
+  }) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'Masukkan nama tagihan bulanan.';
+    if (defaultAmount < 0) return 'Nominal estimasi tidak valid.';
+    final cleanDue = dueDay != null && dueDay > 0 ? dueDay.clamp(1, 31) : null;
+
+    if (id != null) {
+      final idx = state.monthlyBills.indexWhere((b) => b.id == id);
+      if (idx == -1) return 'Tagihan tidak ditemukan.';
+      final b = state.monthlyBills[idx];
+      b.name = trimmed;
+      b.defaultAmount = defaultAmount;
+      b.dueDay = cleanDue;
+      b.iconKey = iconKey;
+      b.wallet = wallet;
+      b.notes = notes.trim();
+    } else {
+      state.monthlyBills.add(MonthlyBillItem(
+        id: _nextId('bill'),
+        name: trimmed,
+        defaultAmount: defaultAmount,
+        dueDay: cleanDue,
+        iconKey: iconKey,
+        wallet: wallet,
+        notes: notes.trim(),
+        payments: [],
+        createdAt: DateTime.now().toIso8601String(),
+      ));
+    }
+    state.monthlyBillsInitialized = true;
+    _persistState();
+    notifyListeners();
+    return null;
+  }
+
+  String? payMonthlyBill({
+    required String billId,
+    required int amount,
+    required String wallet,
+    DateTime? date,
+    String? note,
+  }) {
+    final idx = state.monthlyBills.indexWhere((b) => b.id == billId);
+    if (idx == -1) return 'Tagihan bulanan tidak ditemukan.';
+    if (amount <= 0) return 'Masukkan nominal pembayaran yang valid.';
+    final bill = state.monthlyBills[idx];
+    final refDate = date ?? DateTime.now();
+    final curKey = getMonthKey(refDate);
+    if (bill.paymentForMonth(curKey) != null) {
+      return 'Tagihan "${bill.name}" sudah dibayar bulan ini.';
+    }
+    final bal = walletBalance(wallet);
+    if (amount > bal) {
+      return 'Saldo ${getWalletMeta(wallet).name} (${formatRupiah(bal)}) tidak mencukupi.';
+    }
+
+    final txId = _nextId('tx');
+    final isoDate = refDate.toIso8601String();
+    state.wallets[wallet] = bal - amount;
+    bill.wallet = wallet;
+    bill.payments.add(MonthlyBillPayment(
+      monthKey: curKey,
+      txId: txId,
+      amount: amount,
+      wallet: wallet,
+      date: isoDate,
+    ));
+    state.transactions.insert(
+      0,
+      WalletTransaction(
+        id: txId,
+        type: 'expense',
+        wallet: wallet,
+        category: 'tagihan',
+        amount: amount,
+        note: (note != null && note.trim().isNotEmpty)
+            ? note.trim()
+            : 'Tagihan ${bill.name} (${monthKeyToLabel(curKey, short: true)})',
+        date: isoDate,
+        monthlyBillId: bill.id,
+      ),
+    );
+    _persistState();
+    notifyListeners();
+    return null;
+  }
+
+  void undoMonthlyBillPaymentThisMonth(String billId, [DateTime? now]) {
+    final idx = state.monthlyBills.indexWhere((b) => b.id == billId);
+    if (idx == -1) return;
+    final bill = state.monthlyBills[idx];
+    final curKey = getMonthKey(now ?? DateTime.now());
+    final pIdx = bill.payments.indexWhere((p) => p.monthKey == curKey);
+    if (pIdx == -1) return;
+    final p = bill.payments.removeAt(pIdx);
+    final txIdx = state.transactions.indexWhere((t) => t.id == p.txId);
+    if (txIdx != -1) {
+      final tx = state.transactions.removeAt(txIdx);
+      if (tx.wallet != null) {
+        state.wallets[tx.wallet!] = walletBalance(tx.wallet!) + tx.amount;
+      }
+    }
+    _persistState();
+    notifyListeners();
+  }
+
+  void deleteMonthlyBill(String billId) {
+    state.monthlyBills.removeWhere((b) => b.id == billId);
+    state.monthlyBillsInitialized = true;
     _persistState();
     notifyListeners();
   }
@@ -1809,6 +2054,19 @@ class WalletStore extends ChangeNotifier {
         'rasioPemasukan': inst.ratioPct == null ? '-' : '${inst.ratioPct}%',
       },
       'daftarCicilan': daftarCicilan,
+      'tagihanRutinBulanan': {
+        'sudahDibayar': getMonthlyBillsSummary().paidCount,
+        'totalItem': getMonthlyBillsSummary().totalCount,
+        'nominalSudahDibayar': formatRupiah(getMonthlyBillsSummary().paidAmountThisMonth),
+        'estimasiBelumDibayar': formatRupiah(getMonthlyBillsSummary().unpaidEstimateThisMonth),
+        'daftar': state.monthlyBills.map((b) {
+          final p = b.paymentForMonth(getMonthKey());
+          return {
+            'nama': b.name,
+            'status': p != null ? 'sudah dibayar (${formatRupiah(p.amount)})' : 'belum dibayar (estimasi ${formatRupiah(b.effectiveEstimate)})',
+          };
+        }).toList(),
+      },
       'wishlistBelumTercapai': state.wishlist
           .where((w) => !w.isAchieved)
           .map((w) => {'nama': w.title, 'harga': formatRupiah(w.price)})

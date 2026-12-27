@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../services/gemini_service.dart';
+import '../services/widget_bridge.dart';
 import '../state/wallet_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
@@ -208,6 +209,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Segarkan widget sekarang'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await HomeWidgetBridge.requestNotificationPermission();
+                    await s.syncDueReminders();
+                    if (context.mounted) showAppSnack(context, 'Pengingat notifikasi H-3 & jatuh tempo disinkronkan.');
+                  },
+                  icon: const Icon(Icons.notifications_active_outlined, size: 16),
+                  label: const Text('Aktifkan notifikasi pengingat jatuh tempo'),
                 ),
               ),
             ],

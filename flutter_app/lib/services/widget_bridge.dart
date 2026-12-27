@@ -73,4 +73,23 @@ class HomeWidgetBridge {
       // Non-Android or widget not added yet — safe no-op.
     }
   }
+
+  /// Schedules native Android H-3 & due-day notifications for unpaid bills/installments.
+  static Future<void> syncDueReminders(List<Map<String, dynamic>> reminders) async {
+    try {
+      await _channel.invokeMethod('syncDueReminders', {'reminders': reminders});
+    } catch (_) {
+      // Non-Android or unit test — safe no-op.
+    }
+  }
+
+  /// Requests Android 13+ POST_NOTIFICATIONS runtime permission if needed.
+  static Future<bool> requestNotificationPermission() async {
+    try {
+      final granted = await _channel.invokeMethod<bool>('requestNotificationPermission');
+      return granted == true;
+    } catch (_) {
+      return false;
+    }
+  }
 }

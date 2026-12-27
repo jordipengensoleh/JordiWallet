@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../data/wallet_catalog.dart';
 import '../models/wallet_models.dart';
+import '../services/widget_bridge.dart';
 import '../state/wallet_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
@@ -846,6 +847,7 @@ class _InstallmentFormSheetState extends State<_InstallmentFormSheet> {
                         showAppSnack(context, err, isError: true);
                         return;
                       }
+                      HomeWidgetBridge.requestNotificationPermission();
                       Navigator.of(context).pop();
                       showAppSnack(context, isEdit ? 'Cicilan diperbarui.' : (_markPaidNow ? 'Cicilan ditambahkan & saldo terpotong.' : 'Cicilan ditambahkan.'));
                     },

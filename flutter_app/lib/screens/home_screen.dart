@@ -8,6 +8,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/glass_ui.dart';
 import '../widgets/transaction_sheets.dart';
 import '../widgets/wallet_savings_sheets.dart';
+import 'monthly_bills_screen.dart';
 import 'wallet_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -47,6 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final totalSafe = s.getTotalSafeSpendable();
     final sm = s.getSavingsMetrics();
     final inst = s.getInstallmentSummary();
+    final bills = s.getMonthlyBillsSummary();
+    final reservedObligations = inst.unpaidAmount + bills.unpaidEstimateThisMonth;
     final health = s.evaluateFinancialHealth();
     final favs = s.state.favoriteWallets.where((id) => s.state.activeWallets.contains(id)).toList();
     final others = s.state.activeWallets.where((id) => !favs.contains(id)).toList();
@@ -155,9 +158,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const SizedBox(height: 2),
                                   Text(
                                     s.displayMoney(totalSafe),
-                                    style: kTabular.copyWith(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, shadows: c.activeNeonShadows),
+                                    style: kTabular.copyWith(
+                                      color: totalSafe < 0 ? c.dangerInk : Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      shadows: totalSafe < 0 ? null : c.activeNeonShadows,
+                                    ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
+                                  if (reservedObligations > 0) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Tagihan: -${s.displayMoney(reservedObligations)}',
+                                      style: kTabular.copyWith(color: c.inkSecondary, fontSize: 10),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -248,9 +264,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   s.displayMoney(totalSafe),
-                                  style: kTabular.copyWith(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                                  style: kTabular.copyWith(
+                                    color: totalSafe < 0 ? const Color(0xFFFECDD3) : Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                                if (reservedObligations > 0) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Tagihan: -${s.displayMoney(reservedObligations)}',
+                                    style: kTabular.copyWith(color: const Color(0xFFD1FAE5), fontSize: 10),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -299,6 +327,12 @@ class _HomeScreenState extends State<HomeScreen> {
             _quickAction(c, Icons.swap_horiz, 'Pindah', c.amberInk, () => showTransferSheet(context, s)),
           ],
         ),
+
+        // Unpaid Monthly Installment Reminder Banner (auto-shows when bills due this month)
+        if (inst.unpaidCount > 0) ...[
+          const SizedBox(height: 12),
+          _installmentReminderBanner(context, c, s, inst),
+        ],
         const SizedBox(height: 16),
 
         // 4 Favorite Wallets Header
@@ -566,13 +600,89 @@ class _HomeScreenState extends State<HomeScreen> {
                     Expanded(
                       child: _inlineMetric(
                         c,
-                        'Bebas nanti',
-                        s.displayMoney(totalSafe - inst.unpaidAmount),
-                        (totalSafe - inst.unpaidAmount) < 0 ? c.dangerInk : c.brandInk,
+                        'Siap pakai',
+                        s.displayMoney(totalSafe),
+                        totalSafe < 0 ? c.dangerInk : c.brandInk,
                       ),
                     ),
                   ],
                 ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Compact Monthly Bills Checklist Entry Card (opens dedicated Tagihan Bulanan page)
+        JellyTap(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => MonthlyBillsScreen(store: s)),
+          ),
+          child: GlassCard(
+            softRim: true,
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: bills.unpaidCount == 0 && bills.totalCount > 0 ? c.brandSoft : c.bgSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: bills.unpaidCount == 0 && bills.totalCount > 0 ? c.brandBorder : c.border,
+                    ),
+                  ),
+                  child: Icon(
+                    bills.unpaidCount == 0 && bills.totalCount > 0
+                        ? Icons.check
+                        : Icons.receipt_long_outlined,
+                    size: 18,
+                    color: bills.unpaidCount == 0 && bills.totalCount > 0 ? c.brandInk : c.inkSecondary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Tagihan bulanan',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: c.isGlass ? Colors.white : c.inkPrimary,
+                              shadows: c.isGlass ? c.softNeonShadows : null,
+                            ),
+                          ),
+                          Text(
+                            '${bills.paidCount}/${bills.totalCount} lunas',
+                            style: kTabular.copyWith(
+                              fontSize: 11,
+                              color: bills.unpaidCount == 0 && bills.totalCount > 0 ? c.brandInk : c.inkSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        bills.totalCount == 0
+                            ? 'Atur ceklis listrik, air, BPJS, JHT, oli motor'
+                            : bills.unpaidCount == 0
+                                ? 'Tagihan bulan ini sudah dibayar (${s.displayMoney(bills.paidAmountThisMonth)})'
+                                : 'Belum dibayar: ${bills.unpaidItems.take(3).map((b) => b.name).join(', ')}${bills.unpaidCount > 3 ? ' +${bills.unpaidCount - 3}' : ''}',
+                        style: TextStyle(fontSize: 12, color: c.inkSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right, size: 18, color: c.inkSecondary),
               ],
             ),
           ),
@@ -857,6 +967,103 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _installmentReminderBanner(BuildContext context, AppColors c, WalletStore s, InstallmentSummary inst) {
+    final nd = inst.nextDue;
+    final isUrgent = inst.overdueCount > 0 || (nd != null && nd.status.daysToDue <= 3);
+    final accentColor = isUrgent ? (inst.overdueCount > 0 ? c.dangerInk : c.amberInk) : c.brandInk;
+    final dueText = nd == null
+        ? '${inst.unpaidCount} cicilan belum dibayar bulan ini'
+        : nd.status.daysToDue < 0
+            ? '${nd.item.name} telat ${nd.status.daysToDue.abs()} hari (tgl ${nd.status.dueDay})'
+            : nd.status.daysToDue == 0
+                ? '${nd.item.name} jatuh tempo hari ini (tgl ${nd.status.dueDay})'
+                : '${nd.item.name} jatuh tempo tgl ${nd.status.dueDay} (H-${nd.status.daysToDue})';
+
+    return JellyTap(
+      onTap: widget.onOpenInstallments,
+      child: c.isGlass
+          ? GlassCard(
+              radius: 14,
+              padding: const EdgeInsets.all(12),
+              softRim: true,
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: isUrgent ? c.amberSoft : c.brandSoft,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: isUrgent ? c.amberBorder : c.brandBorder),
+                    ),
+                    child: Icon(Icons.notifications_active_outlined, size: 18, color: accentColor),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pengingat cicilan · ${s.displayMoney(inst.unpaidAmount)}',
+                          style: kTabular.copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            shadows: c.softNeonShadows,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          dueText,
+                          style: TextStyle(fontSize: 11, color: c.inkSecondary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text('Bayar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white, shadows: c.activeNeonShadows)),
+                ],
+              ),
+            )
+          : Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: inst.overdueCount > 0 ? c.dangerSoft : c.amberSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: inst.overdueCount > 0 ? c.dangerBorder : c.amberBorder),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.notifications_active_outlined, size: 18, color: accentColor),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pengingat cicilan · ${s.displayMoney(inst.unpaidAmount)}',
+                          style: kTabular.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: accentColor),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          dueText,
+                          style: TextStyle(fontSize: 11, color: c.inkSecondary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text('Bayar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accentColor)),
+                ],
+              ),
+            ),
     );
   }
 

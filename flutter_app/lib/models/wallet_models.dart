@@ -167,6 +167,7 @@ class WalletTransaction {
   String note;
   String date;
   String? installmentId;
+  String? monthlyBillId;
 
   WalletTransaction({
     required this.id,
@@ -180,6 +181,7 @@ class WalletTransaction {
     required this.note,
     required this.date,
     this.installmentId,
+    this.monthlyBillId,
   });
 
   Map<String, dynamic> toJson() {
@@ -196,6 +198,7 @@ class WalletTransaction {
     if (category != null) map['category'] = category;
     if (incomeSubType != null) map['incomeSubType'] = incomeSubType;
     if (installmentId != null) map['installmentId'] = installmentId;
+    if (monthlyBillId != null) map['monthlyBillId'] = monthlyBillId;
     return map;
   }
 
@@ -212,6 +215,7 @@ class WalletTransaction {
       note: (json['note'] ?? '').toString(),
       date: (json['date'] ?? DateTime.now().toIso8601String()).toString(),
       installmentId: json['installmentId']?.toString(),
+      monthlyBillId: json['monthlyBillId']?.toString(),
     );
   }
 }
@@ -410,6 +414,143 @@ class InstallmentSummary {
   });
 }
 
+class MonthlyBillPayment {
+  final String monthKey; // YYYY-MM (auto-resets each calendar month)
+  final String txId;
+  int amount;
+  String wallet;
+  String date;
+
+  MonthlyBillPayment({
+    required this.monthKey,
+    required this.txId,
+    required this.amount,
+    required this.wallet,
+    required this.date,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'monthKey': monthKey,
+        'txId': txId,
+        'amount': amount,
+        'wallet': wallet,
+        'date': date,
+      };
+
+  factory MonthlyBillPayment.fromJson(Map<String, dynamic> json) {
+    return MonthlyBillPayment(
+      monthKey: (json['monthKey'] ?? getMonthKey()).toString(),
+      txId: (json['txId'] ?? '').toString(),
+      amount: _toInt(json['amount']),
+      wallet: (json['wallet'] ?? 'cash').toString(),
+      date: (json['date'] ?? DateTime.now().toIso8601String()).toString(),
+    );
+  }
+}
+
+class MonthlyBillItem {
+  final String id;
+  String name;
+  int defaultAmount;
+  int? dueDay; // optional 1..31
+  String iconKey; // bolt | water | bpjs | jht | oli | wifi | bill
+  String wallet;
+  String notes;
+  List<MonthlyBillPayment> payments;
+  final String createdAt;
+
+  MonthlyBillItem({
+    required this.id,
+    required this.name,
+    required this.defaultAmount,
+    this.dueDay,
+    required this.iconKey,
+    required this.wallet,
+    required this.notes,
+    required this.payments,
+    required this.createdAt,
+  });
+
+  /// Reserves default estimate if set, otherwise falls back to last paid amount.
+  int get effectiveEstimate {
+    if (defaultAmount > 0) return defaultAmount;
+    if (payments.isNotEmpty) return payments.last.amount;
+    return 0;
+  }
+
+  MonthlyBillPayment? paymentForMonth(String monthKey) {
+    for (final p in payments) {
+      if (p.monthKey == monthKey) return p;
+    }
+    return null;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'defaultAmount': defaultAmount,
+        if (dueDay != null) 'dueDay': dueDay,
+        'iconKey': iconKey,
+        'wallet': wallet,
+        'notes': notes,
+        'payments': payments.map((p) => p.toJson()).toList(),
+        'createdAt': createdAt,
+      };
+
+  factory MonthlyBillItem.fromJson(Map<String, dynamic> json, {String fallbackWallet = 'cash'}) {
+    final rawPayments = json['payments'] is List ? json['payments'] as List : const [];
+    final rawDue = json['dueDay'];
+    final parsedDue = rawDue == null ? null : _toInt(rawDue).clamp(1, 31);
+    return MonthlyBillItem(
+      id: (json['id'] ?? 'bill_${DateTime.now().millisecondsSinceEpoch}').toString(),
+      name: (json['name'] ?? '').toString(),
+      defaultAmount: _toInt(json['defaultAmount']),
+      dueDay: parsedDue != null && parsedDue > 0 ? parsedDue : null,
+      iconKey: (json['iconKey'] ?? 'bill').toString(),
+      wallet: (json['wallet'] ?? fallbackWallet).toString(),
+      notes: (json['notes'] ?? '').toString(),
+      payments: rawPayments
+          .whereType<Map>()
+          .map((e) => MonthlyBillPayment.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      createdAt: (json['createdAt'] ?? DateTime.now().toIso8601String()).toString(),
+    );
+  }
+
+  static List<MonthlyBillItem> defaultStarterBills({String wallet = 'cash'}) {
+    final now = DateTime.now().toIso8601String();
+    return [
+      MonthlyBillItem(id: 'bill_listrik', name: 'Listrik', defaultAmount: 0, iconKey: 'bolt', wallet: wallet, notes: 'Token / tagihan PLN bulanan', payments: [], createdAt: now),
+      MonthlyBillItem(id: 'bill_air', name: 'Air', defaultAmount: 0, iconKey: 'water', wallet: wallet, notes: 'PDAM / tagihan air', payments: [], createdAt: now),
+      MonthlyBillItem(id: 'bill_bpjs', name: 'BPJS Kesehatan', defaultAmount: 0, iconKey: 'bpjs', wallet: wallet, notes: 'Iuran BPJS bulanan', payments: [], createdAt: now),
+      MonthlyBillItem(id: 'bill_jht', name: 'BPJS Ketenagakerjaan (JHT)', defaultAmount: 0, iconKey: 'jht', wallet: wallet, notes: 'Jaminan Hari Tua', payments: [], createdAt: now),
+      MonthlyBillItem(id: 'bill_oli', name: 'Oli Motor', defaultAmount: 0, iconKey: 'oli', wallet: wallet, notes: 'Ganti oli rutin bulanan', payments: [], createdAt: now),
+    ];
+  }
+}
+
+class MonthlyBillsSummary {
+  final String monthKey;
+  final int totalCount;
+  final int paidCount;
+  final int unpaidCount;
+  final int paidAmountThisMonth;
+  final int unpaidEstimateThisMonth;
+  final List<MonthlyBillItem> unpaidItems;
+  final List<({MonthlyBillItem bill, MonthlyBillPayment payment})> paidItems;
+
+  const MonthlyBillsSummary({
+    required this.monthKey,
+    required this.totalCount,
+    required this.paidCount,
+    required this.unpaidCount,
+    required this.paidAmountThisMonth,
+    required this.unpaidEstimateThisMonth,
+    required this.unpaidItems,
+    required this.paidItems,
+  });
+}
+
 class WishlistItem {
   final String id;
   String title;
@@ -531,6 +672,8 @@ class WalletState {
   SavingsState savings;
   List<WishlistItem> wishlist;
   List<InstallmentItem> installments;
+  List<MonthlyBillItem> monthlyBills;
+  bool monthlyBillsInitialized;
   String installmentFilter;
   String wishlistFilter;
   List<WalletTransaction> transactions;
@@ -548,6 +691,8 @@ class WalletState {
     required this.savings,
     required this.wishlist,
     required this.installments,
+    required this.monthlyBills,
+    required this.monthlyBillsInitialized,
     required this.installmentFilter,
     required this.wishlistFilter,
     required this.transactions,
@@ -567,6 +712,8 @@ class WalletState {
       savings: SavingsState(accumulated: 0, monthlyTarget: 500000, history: [], usedHistory: []),
       wishlist: [],
       installments: [],
+      monthlyBills: MonthlyBillItem.defaultStarterBills(wallet: 'cash'),
+      monthlyBillsInitialized: true,
       installmentFilter: 'active',
       wishlistFilter: 'all',
       transactions: [],
@@ -586,6 +733,8 @@ class WalletState {
         'savings': savings.toJson(),
         'wishlist': wishlist.map((w) => w.toJson()).toList(),
         'installments': installments.map((i) => i.toJson()).toList(),
+        'monthlyBills': monthlyBills.map((b) => b.toJson()).toList(),
+        'monthlyBillsInitialized': monthlyBillsInitialized,
         'installmentFilter': installmentFilter,
         'wishlistFilter': wishlistFilter,
         'transactions': transactions.map((t) => t.toJson()).toList(),
@@ -641,6 +790,14 @@ class WalletState {
     final fallbackW = activeWallets.first;
     final rawWishlist = json['wishlist'] is List ? json['wishlist'] as List : const [];
     final rawInst = json['installments'] is List ? json['installments'] as List : const [];
+    final hasMonthlyBillsField = json.containsKey('monthlyBills') || json['monthlyBillsInitialized'] == true;
+    final rawMonthlyBills = json['monthlyBills'] is List ? json['monthlyBills'] as List : const [];
+    final parsedMonthlyBills = hasMonthlyBillsField
+        ? rawMonthlyBills
+            .whereType<Map>()
+            .map((e) => MonthlyBillItem.fromJson(Map<String, dynamic>.from(e), fallbackWallet: fallbackW))
+            .toList()
+        : MonthlyBillItem.defaultStarterBills(wallet: fallbackW);
     final rawTx = json['transactions'] is List ? json['transactions'] as List : const [];
 
     const validThemes = {'light', 'dark', 'soft_gradient', 'modern_glass'};
@@ -662,6 +819,8 @@ class WalletState {
           .whereType<Map>()
           .map((e) => InstallmentItem.fromJson(Map<String, dynamic>.from(e), fallbackWallet: fallbackW))
           .toList(),
+      monthlyBills: parsedMonthlyBills,
+      monthlyBillsInitialized: true,
       installmentFilter: (json['installmentFilter'] ?? 'active').toString(),
       wishlistFilter: (json['wishlistFilter'] ?? 'all').toString(),
       transactions: rawTx.whereType<Map>().map((e) => WalletTransaction.fromJson(Map<String, dynamic>.from(e))).toList(),
