@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.view.View
 import android.widget.RemoteViews
 
 class JordiWalletWidgetProvider : AppWidgetProvider() {
@@ -28,44 +27,22 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
                 AppWidgetManager.INVALID_APPWIDGET_ID
             )
             if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                val key = slideKey(widgetId)
-                val cur = prefs.getInt(key, 0)
-                val next = if (action == ACTION_NEXT_SLIDE) {
-                    (cur + 1) % SLIDE_COUNT
-                } else {
-                    (cur - 1 + SLIDE_COUNT) % SLIDE_COUNT
-                }
-                prefs.edit().putInt(key, next).apply()
                 val manager = AppWidgetManager.getInstance(context)
-                updateSingle(context, manager, widgetId)
+                val partialViews = RemoteViews(context.packageName, R.layout.widget_jordi_wallet)
+                if (action == ACTION_NEXT_SLIDE) {
+                    partialViews.showNext(R.id.widgetFlipper)
+                } else {
+                    partialViews.showPrevious(R.id.widgetFlipper)
+                }
+                manager.partiallyUpdateAppWidget(widgetId, partialViews)
             }
         }
-    }
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-        for (id in appWidgetIds) {
-            editor.remove(slideKey(id))
-        }
-        editor.apply()
     }
 
     companion object {
         const val PREFS_NAME = "jordi_wallet_widget"
         const val ACTION_NEXT_SLIDE = "com.jordiwallet.flutter.ACTION_NEXT_SLIDE"
         const val ACTION_PREV_SLIDE = "com.jordiwallet.flutter.ACTION_PREV_SLIDE"
-        private const val SLIDE_COUNT = 4
-
-        private val SLIDE_TITLES = arrayOf(
-            "Dompet Jordi · Saldo",
-            "Dompet Jordi · 4 Favorit",
-            "Dompet Jordi · Cicilan",
-            "Dompet Jordi · Bulan Ini"
-        )
-
-        private fun slideKey(widgetId: Int) = "slide_index_$widgetId"
 
         fun updateAll(
             context: Context,
@@ -84,11 +61,10 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
         ) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val style = prefs.getString("widgetStyle", "emerald") ?: "emerald"
-            val slide = (prefs.getInt(slideKey(widgetId), 0)).coerceIn(0, SLIDE_COUNT - 1)
 
             val views = RemoteViews(context.packageName, R.layout.widget_jordi_wallet)
 
-            // Theme colors & backgrounds
+            // Theme colors & backgrounds (4 styles: emerald, dark, light, glass)
             val bgRes: Int
             val tileRes: Int
             val navBtnRes: Int
@@ -96,6 +72,14 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
             val secondaryText: Int
             val accentText: Int
             when (style) {
+                "glass" -> {
+                    bgRes = R.drawable.widget_bg_glass
+                    tileRes = R.drawable.widget_tile_bg_glass
+                    navBtnRes = R.drawable.widget_nav_btn_bg_glass
+                    primaryText = Color.parseColor("#FFFFFF")
+                    secondaryText = Color.parseColor("#CBD5E1")
+                    accentText = Color.parseColor("#F8FAFC")
+                }
                 "dark" -> {
                     bgRes = R.drawable.widget_bg_dark
                     tileRes = R.drawable.widget_tile_bg_dark
@@ -135,13 +119,15 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
             }
 
             // Text colors
-            views.setTextColor(R.id.widgetSlideTitle, accentText)
-            views.setTextColor(R.id.widgetUpdatedAt, secondaryText)
-            views.setTextColor(R.id.widgetSlidePage, secondaryText)
-            views.setTextColor(R.id.widgetPrevBtn, primaryText)
-            views.setTextColor(R.id.widgetNextBtn, primaryText)
+            for (aid in intArrayOf(
+                R.id.widgetBrandTitle,
+                R.id.s1Header, R.id.s2Header, R.id.s3Header, R.id.s4Header
+            )) {
+                views.setTextColor(aid, accentText)
+            }
 
             for (pid in intArrayOf(
+                R.id.widgetPrevBtn, R.id.widgetNextBtn,
                 R.id.widgetTotalBalance, R.id.widgetSafeSpendable, R.id.widgetUnpaidInstallment,
                 R.id.fav0Bal, R.id.fav1Bal, R.id.fav2Bal, R.id.fav3Bal,
                 R.id.s3UnpaidHero, R.id.s3SavAmount, R.id.s3DueVal,
@@ -149,7 +135,10 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
             )) {
                 views.setTextColor(pid, primaryText)
             }
+
             for (sid in intArrayOf(
+                R.id.widgetUpdatedAt,
+                R.id.s1Page, R.id.s2Page, R.id.s3Page, R.id.s4Page,
                 R.id.s1Tile1Lbl, R.id.s1Tile2Lbl, R.id.widgetMetaLine,
                 R.id.fav0Name, R.id.fav1Name, R.id.fav2Name, R.id.fav3Name,
                 R.id.s3InstRatio, R.id.s3SavLbl, R.id.s3DueLbl,
@@ -159,15 +148,7 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
             }
 
             // Header data
-            views.setTextViewText(R.id.widgetSlideTitle, SLIDE_TITLES[slide])
-            views.setTextViewText(R.id.widgetSlidePage, "${slide + 1}/$SLIDE_COUNT")
             views.setTextViewText(R.id.widgetUpdatedAt, prefs.getString("updatedAt", "") ?: "")
-
-            // Slide visibility
-            views.setViewVisibility(R.id.slide1Saldo, if (slide == 0) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.slide2Wallets, if (slide == 1) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.slide3InstSavings, if (slide == 2) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.slide4Cashflow, if (slide == 3) View.VISIBLE else View.GONE)
 
             // Slide 1 data
             val unpaid = prefs.getString("unpaidInstallment", "Lunas") ?: "Lunas"

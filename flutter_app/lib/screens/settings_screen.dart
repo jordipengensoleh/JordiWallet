@@ -5,6 +5,7 @@ import '../state/wallet_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/glass_ui.dart';
 import '../widgets/wallet_savings_sheets.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -46,33 +47,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final session = s.supabaseSession;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       children: [
-        // 1. Appearance & Wallets
+        // 1. Appearance (4 Themes) & Wallets
         _sectionCard(
           c,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Tema tampilan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
-                      Text(
-                        s.state.theme == 'dark' ? 'Mode Gelap (Deep Pine)' : 'Mode Terang (Botanical Emerald)',
-                        style: TextStyle(fontSize: 12, color: c.inkSecondary),
-                      ),
-                    ],
-                  ),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
-                    onPressed: s.toggleTheme,
-                    child: const Text('Ganti tema'),
-                  ),
-                ],
+              Text('Tema tampilan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+              const SizedBox(height: 2),
+              Text(
+                'Aktif: ${AppThemeKind.fromId(s.state.theme).label} · ${AppThemeKind.fromId(s.state.theme).subtitle}',
+                style: TextStyle(fontSize: 12, color: c.inkSecondary),
+              ),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 2.35,
+                children: AppThemeKind.values.map((kind) {
+                  final sel = s.state.theme == kind.id;
+                  return SelectableCardBox(
+                    selected: sel,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    onTap: () {
+                      s.setTheme(kind.id);
+                      showAppSnack(context, 'Tema diubah ke ${kind.label}.');
+                    },
+                    child: Row(
+                      children: [
+                        _themeSwatch(kind),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                kind.label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: (c.isGlass && sel) ? Colors.white : c.inkPrimary,
+                                  shadows: (c.isGlass && sel) ? c.activeNeonShadows : null,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                kind.subtitle,
+                                style: TextStyle(fontSize: 10, color: c.inkSecondary),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -88,7 +124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 2. Home Screen Widget Carousel & Style
+        // 2. Home Screen Widget Auto-Carousel & 4 Styles
         _sectionCard(
           c,
           child: Column(
@@ -98,12 +134,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Widget layar utama', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.inkPrimary)),
-                  TonePill(text: '4 slide karosel', bg: c.brandSoft, border: c.brandBorder, fg: c.brandInk),
+                  TonePill(text: 'Auto-slide 5 dtk', bg: c.brandSoft, border: c.brandBorder, fg: c.brandInk),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                'Ketuk tombol ‹ / › langsung di widget untuk berganti tampilan: Ringkasan Saldo, 4 Dompet Favorit, Cicilan & Tabungan, dan Arus Kas Bulan Ini.',
+                'Berganti otomatis setiap 5 detik antar 4 slide (Saldo, 4 Favorit, Cicilan, Arus Kas) dan tetap bisa digeser manual lewat tombol ‹ / › di widget.',
                 style: TextStyle(fontSize: 12, height: 1.4, color: c.inkSecondary),
               ),
               const SizedBox(height: 12),
@@ -115,12 +151,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ('emerald', 'Emerald'),
                     ('dark', 'Gelap'),
                     ('light', 'Terang'),
+                    ('glass', 'Glass'),
                   ]) ...[
-                    if (opt.$1 != 'emerald') const SizedBox(width: 8),
+                    if (opt.$1 != 'emerald') const SizedBox(width: 6),
                     Expanded(
                       child: SelectableCardBox(
                         selected: s.widgetStyle == opt.$1,
-                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                         onTap: () {
                           s.setWidgetStyle(opt.$1);
                           showAppSnack(context, 'Gaya widget diubah ke ${opt.$2}.');
@@ -129,9 +166,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Text(
                             opt.$2,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: s.widgetStyle == opt.$1 ? c.brandInk : c.inkPrimary,
+                              color: s.widgetStyle == opt.$1
+                                  ? (c.isGlass ? Colors.white : c.brandInk)
+                                  : c.inkPrimary,
+                              shadows: (c.isGlass && s.widgetStyle == opt.$1) ? c.activeNeonShadows : null,
                             ),
                           ),
                         ),
@@ -539,15 +579,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Widget _themeSwatch(AppThemeKind kind) {
+    switch (kind) {
+      case AppThemeKind.light:
+        return Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF2F6F4),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFF0B6E4F), width: 2.5),
+          ),
+        );
+      case AppThemeKind.dark:
+        return Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: const Color(0xFF0B1614),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFF10B981), width: 2.5),
+          ),
+        );
+      case AppThemeKind.softGradient:
+        return Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Color(0xFFCDE9DF), Color(0xFFD8E4F2), Color(0xFFF1E3D8)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: const Color(0xFF1A7F64), width: 1.5),
+          ),
+        );
+      case AppThemeKind.modernGlass:
+        return Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Color(0xFF2B3245), Color(0xFF0A0D14)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: Colors.white, width: 1.8),
+            boxShadow: const [BoxShadow(color: Color(0x88FFFFFF), blurRadius: 8)],
+          ),
+        );
+    }
+  }
+
   Widget _sectionCard(AppColors c, {required Widget child}) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.bgCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.border),
-      ),
-      child: child,
-    );
+    return GlassCard(child: child);
   }
 }

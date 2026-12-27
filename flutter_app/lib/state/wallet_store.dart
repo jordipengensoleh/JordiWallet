@@ -73,7 +73,7 @@ class WalletStore extends ChangeNotifier {
     _loadState();
     geminiApiKey = (_prefs?.getString(_kGeminiKeyStorage) ?? '').trim();
     final savedWStyle = _prefs?.getString(_kWidgetStyleStorage);
-    if (savedWStyle == 'emerald' || savedWStyle == 'dark' || savedWStyle == 'light') {
+    if (savedWStyle == 'emerald' || savedWStyle == 'dark' || savedWStyle == 'light' || savedWStyle == 'glass') {
       widgetStyle = savedWStyle!;
     }
     _loadAiChat();
@@ -169,7 +169,7 @@ class WalletStore extends ChangeNotifier {
   }
 
   void setWidgetStyle(String style) {
-    if (style != 'emerald' && style != 'dark' && style != 'light') return;
+    if (style != 'emerald' && style != 'dark' && style != 'light' && style != 'glass') return;
     widgetStyle = style;
     _prefs?.setString(_kWidgetStyleStorage, style);
     notifyListeners();
@@ -614,8 +614,18 @@ class WalletStore extends ChangeNotifier {
   // ==========================================================
   // THEME & VISIBILITY
   // ==========================================================
+  void setTheme(String themeId) {
+    const valid = ['light', 'dark', 'soft_gradient', 'modern_glass'];
+    if (!valid.contains(themeId)) return;
+    state.theme = themeId;
+    _persistState();
+    notifyListeners();
+  }
+
   void toggleTheme() {
-    state.theme = state.theme == 'dark' ? 'light' : 'dark';
+    const order = ['light', 'dark', 'soft_gradient', 'modern_glass'];
+    final idx = order.indexOf(state.theme);
+    state.theme = order[(idx + 1) % order.length];
     _persistState();
     notifyListeners();
   }

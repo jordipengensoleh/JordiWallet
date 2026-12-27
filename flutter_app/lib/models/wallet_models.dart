@@ -643,10 +643,13 @@ class WalletState {
     final rawInst = json['installments'] is List ? json['installments'] as List : const [];
     final rawTx = json['transactions'] is List ? json['transactions'] as List : const [];
 
+    const validThemes = {'light', 'dark', 'soft_gradient', 'modern_glass'};
+    final parsedTheme = validThemes.contains(json['theme']) ? json['theme'].toString() : 'light';
+
     return WalletState(
       activeTab: (json['activeTab'] ?? 'all').toString(),
       hideBalance: json['hideBalance'] == true,
-      theme: json['theme'] == 'dark' ? 'dark' : 'light',
+      theme: parsedTheme,
       activeWallets: activeWallets,
       favoriteWallets: favoriteWallets,
       customWallets: customWallets,

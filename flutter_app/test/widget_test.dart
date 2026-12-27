@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jordi_wallet/models/wallet_models.dart';
 import 'package:jordi_wallet/services/gemini_service.dart';
 import 'package:jordi_wallet/state/wallet_store.dart';
+import 'package:jordi_wallet/theme/app_theme.dart';
 import 'package:jordi_wallet/utils/formatters.dart';
 
 void main() {
@@ -177,5 +178,31 @@ void main() {
     expect(err3, isNull);
     expect(store.walletBalance('bjb'), 50000);
     expect(store.walletBalance('cash'), 20000);
+  });
+
+  test('All 4 app themes and 4 widget styles persist cleanly', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = WalletStore();
+    await store.init();
+
+    for (final themeId in ['light', 'dark', 'soft_gradient', 'modern_glass']) {
+      store.setTheme(themeId);
+      expect(store.state.theme, themeId);
+      final restored = WalletState.fromJson(store.state.toJson());
+      expect(restored.theme, themeId);
+      final themeData = AppTheme.buildForId(themeId);
+      final colors = themeData.extension<AppColors>();
+      expect(colors, isNotNull);
+      expect(colors!.kind.id, themeId);
+    }
+
+    expect(AppColors.modernGlass.isGlass, isTrue);
+    expect(AppColors.modernGlass.activeNeonShadows, isNotEmpty);
+    expect(AppColors.softGradient.isSoftGradient, isTrue);
+
+    for (final style in ['emerald', 'dark', 'light', 'glass']) {
+      store.setWidgetStyle(style);
+      expect(store.widgetStyle, style);
+    }
   });
 }

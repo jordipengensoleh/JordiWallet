@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/wallet_catalog.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'glass_ui.dart';
 
 void showAppSnack(BuildContext context, String message, {bool isError = false, bool isWarning = false}) {
   final c = AppColors.of(context);
@@ -291,18 +292,28 @@ class SelectableCardBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return JellyTap(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         padding: padding,
         decoration: BoxDecoration(
-          color: selected ? c.brandSoft : c.bgCard,
+          color: c.isGlass
+              ? (selected ? const Color(0x36FFFFFF) : const Color(0x59141822))
+              : (selected ? c.brandSoft : c.bgCard),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? c.brand : c.borderStrong,
-            width: selected ? 1.5 : 1,
+            color: c.isGlass
+                ? (selected ? const Color(0xCCFFFFFF) : const Color(0x2EFFFFFF))
+                : (selected ? c.brand : c.borderStrong),
+            width: selected ? 1.4 : 1,
           ),
+          boxShadow: (c.isGlass && selected)
+              ? const [
+                  BoxShadow(color: Color(0x40FFFFFF), blurRadius: 16, spreadRadius: 0),
+                ]
+              : null,
         ),
         child: child,
       ),
@@ -316,9 +327,10 @@ Future<T?> showAppBottomSheet<T>(BuildContext context, Widget child) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: c.bgCard,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    backgroundColor: c.isGlass ? const Color(0xE80E121C) : c.bgCard,
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      side: c.isGlass ? const BorderSide(color: Color(0x47FFFFFF)) : BorderSide.none,
     ),
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),

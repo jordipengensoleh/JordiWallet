@@ -5,6 +5,7 @@ import '../state/wallet_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/glass_ui.dart';
 
 class InstallmentsScreen extends StatefulWidget {
   final WalletStore store;
@@ -44,16 +45,10 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
       });
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       children: [
         // Top Summary Card
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: c.bgCard,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: c.border),
-          ),
+        GlassCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -154,13 +149,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
         // Per-Category Summary Card
         if (categories.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: c.bgCard,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: c.border),
-            ),
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -180,13 +169,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
 
         // Installment Items List
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: c.bgCard,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: c.border),
-          ),
+        GlassCard(
           child: Column(
             children: [
               Container(
@@ -590,17 +573,32 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
 
   Widget _filterBtn(AppColors c, String text, bool active, VoidCallback onTap) {
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+      child: JellyTap(
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutBack,
           height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? const Color(0xFF0B6E4F) : Colors.transparent,
+            color: active
+                ? (c.isGlass ? const Color(0x38FFFFFF) : c.brand)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
+            border: active && c.isGlass ? Border.all(color: const Color(0xB3FFFFFF)) : null,
+            boxShadow: active && c.isGlass
+                ? const [BoxShadow(color: Color(0x40FFFFFF), blurRadius: 14)]
+                : null,
           ),
-          child: Text(text, style: TextStyle(fontSize: 12, fontWeight: active ? FontWeight.w600 : FontWeight.w500, color: active ? Colors.white : c.inkSecondary)),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+              color: active ? Colors.white : c.inkSecondary,
+              shadows: active && c.isGlass ? c.activeNeonShadows : null,
+            ),
+          ),
         ),
       ),
     );

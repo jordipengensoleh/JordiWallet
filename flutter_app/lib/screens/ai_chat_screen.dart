@@ -5,6 +5,7 @@ import '../services/gemini_service.dart';
 import '../state/wallet_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/glass_ui.dart';
 
 class AiChatScreen extends StatefulWidget {
   final WalletStore store;
@@ -192,9 +193,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
         // Quick Prompts
         Container(
-          height: 46,
+          height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: c.bgSubtle, border: Border(top: BorderSide(color: c.border))),
+          decoration: BoxDecoration(color: c.isGlass ? const Color(0x660B0E16) : c.bgSubtle, border: Border(top: BorderSide(color: c.border))),
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
@@ -206,9 +207,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
               ])
                 Padding(
                   padding: const EdgeInsets.only(right: 6, top: 6, bottom: 6),
-                  child: ActionChip(
-                    label: Text(p.$1, style: const TextStyle(fontSize: 12)),
-                    onPressed: () => _send(p.$2),
+                  child: GlassChip(
+                    label: p.$1,
+                    selected: false,
+                    onTap: () => _send(p.$2),
                   ),
                 ),
             ],
@@ -249,10 +251,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
             ),
           ),
 
-        // Input Bar
+        // Input Bar (smoked glass pill bar in Modern Glass, adding extra bottom padding when extendBody)
         Container(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-          decoration: BoxDecoration(color: c.bgCard, border: Border(top: BorderSide(color: c.border))),
+          padding: EdgeInsets.fromLTRB(12, 8, 12, c.isGlass ? 88 : 10),
+          decoration: BoxDecoration(
+            color: c.isGlass ? const Color(0x800B0E16) : c.bgCard,
+            border: Border(top: BorderSide(color: c.border)),
+          ),
           child: Row(
             children: [
               Expanded(
@@ -265,10 +270,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
-                onPressed: s.isAiLoading ? null : () => _send(_inputCtrl.text),
-                child: const Icon(Icons.send, size: 18),
+              JellyTap(
+                onTap: s.isAiLoading ? null : () => _send(_inputCtrl.text),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: c.isGlass ? const Color(0x38FFFFFF) : const Color(0xFF0B6E4F),
+                    borderRadius: BorderRadius.circular(c.isGlass ? 22 : 12),
+                    border: c.isGlass ? Border.all(color: const Color(0x99FFFFFF)) : null,
+                    boxShadow: c.isGlass ? const [BoxShadow(color: Color(0x38FFFFFF), blurRadius: 14)] : null,
+                  ),
+                  child: Icon(Icons.send, size: 18, color: Colors.white, shadows: c.isGlass ? c.activeNeonShadows : null),
+                ),
               ),
             ],
           ),

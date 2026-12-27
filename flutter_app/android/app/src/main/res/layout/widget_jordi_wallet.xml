@@ -5,9 +5,12 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingStart="14dp"
+    android:paddingTop="11dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="11dp">
 
-    <!-- Header Row: Title + Carousel Prev / Indicator / Next -->
+    <!-- Header Row: Brand + Updated Time + Manual Carousel Prev/Next -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,15 +22,16 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/widgetSlideTitle"
+                android:id="@+id/widgetBrandTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Dompet Jordi · Saldo"
+                android:text="Dompet Jordi"
                 android:textColor="#D1FAE5"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -36,6 +40,9 @@
                 android:id="@+id/widgetUpdatedAt"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text=""
                 android:textColor="#A7F3D0"
                 android:textSize="9sp" />
@@ -49,481 +56,591 @@
 
             <TextView
                 android:id="@+id/widgetPrevBtn"
-                android:layout_width="28dp"
-                android:layout_height="26dp"
+                android:layout_width="26dp"
+                android:layout_height="24dp"
                 android:background="@drawable/widget_nav_btn_bg"
                 android:gravity="center"
                 android:text="‹"
                 android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widgetSlidePage"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="7dp"
-                android:paddingEnd="7dp"
-                android:text="1/4"
-                android:textColor="#D1FAE5"
-                android:textSize="10sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/widgetNextBtn"
-                android:layout_width="28dp"
-                android:layout_height="26dp"
+                android:layout_width="26dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="5dp"
                 android:background="@drawable/widget_nav_btn_bg"
                 android:gravity="center"
                 android:text="›"
                 android:textColor="#FFFFFF"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Clickable Body Container (launches app) -->
+    <!-- Auto-Rotating Carousel Body (flips every 5s + manual arrows + tap opens app) -->
     <FrameLayout
         android:id="@+id/widgetBodyTap"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1">
 
-        <!-- SLIDE 1: RINGKASAN SALDO -->
-        <LinearLayout
-            android:id="@+id/slide1Saldo"
+        <ViewFlipper
+            android:id="@+id/widgetFlipper"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:visibility="visible">
+            android:autoStart="true"
+            android:flipInterval="5000"
+            android:inAnimation="@android:anim/fade_in"
+            android:outAnimation="@android:anim/fade_out">
 
-            <TextView
-                android:id="@+id/widgetTotalBalance"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Rp 0"
-                android:textColor="#FFFFFF"
-                android:textSize="21sp"
-                android:textStyle="bold" />
-
+            <!-- SLIDE 1: RINGKASAN SALDO -->
             <LinearLayout
+                android:id="@+id/slide1Saldo"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
+                android:layout_height="match_parent"
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/s1Tile1"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="8dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/s1Tile1Lbl"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/s1Header"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Dana siap pakai"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/widgetSafeSpendable"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Rp 0"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
+                        android:text="Ringkasan Saldo"
+                        android:textColor="#A7F3D0"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/s1Page"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="1/4"
+                        android:textColor="#D1FAE5"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/widgetTotalBalance"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Rp 0"
+                    android:textColor="#FFFFFF"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/s1Tile1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="7dp">
+
+                        <TextView
+                            android:id="@+id/s1Tile1Lbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Dana siap pakai"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/widgetSafeSpendable"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Rp 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/s1Tile2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="7dp">
+
+                        <TextView
+                            android:id="@+id/s1Tile2Lbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Sisa cicilan bln ini"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/widgetUnpaidInstallment"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Lunas"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/widgetMetaLine"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Ketuk untuk membuka Dompet Jordi"
+                    android:textColor="#D1FAE5"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <!-- SLIDE 2: 4 DOMPET FAVORIT -->
+            <LinearLayout
+                android:id="@+id/slide2Wallets"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/s2Header"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="4 Dompet Favorit"
+                        android:textColor="#A7F3D0"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/s2Page"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="2/4"
+                        android:textColor="#D1FAE5"
+                        android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/s1Tile2"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="8dp">
+                    android:layout_marginTop="5dp"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/s1Tile2Lbl"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/s2Tile0"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Sisa cicilan bln ini"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="7dp">
 
-                    <TextView
-                        android:id="@+id/widgetUnpaidInstallment"
-                        android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/fav0Name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Cash"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/fav0Bal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Rp 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/s2Tile1"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Lunas"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="7dp">
+
+                        <TextView
+                            android:id="@+id/fav1Name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Bank BJB"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/fav1Bal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Rp 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/s2Tile2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="7dp">
+
+                        <TextView
+                            android:id="@+id/fav2Name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="SeaBank"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/fav2Bal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Rp 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/s2Tile3"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="7dp">
+
+                        <TextView
+                            android:id="@+id/fav3Name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="ShopeePay"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/fav3Bal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Rp 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/widgetMetaLine"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Ketuk untuk membuka Dompet Jordi"
-                android:textColor="#D1FAE5"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <!-- SLIDE 2: 4 DOMPET FAVORIT -->
-        <LinearLayout
-            android:id="@+id/slide2Wallets"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:visibility="gone">
-
+            <!-- SLIDE 3: CICILAN & TABUNGAN -->
             <LinearLayout
+                android:id="@+id/slide3InstSavings"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_height="match_parent"
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/s2Tile0"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="8dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/fav0Name"
-                        android:layout_width="match_parent"
+                        android:id="@+id/s3Header"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Cash"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/fav0Bal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Rp 0"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
+                        android:text="Cicilan &amp; Tabungan"
+                        android:textColor="#A7F3D0"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/s2Tile1"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="8dp">
 
                     <TextView
-                        android:id="@+id/fav1Name"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Bank BJB"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/fav1Bal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Rp 0"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/s2Tile2"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="8dp">
-
-                    <TextView
-                        android:id="@+id/fav2Name"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="SeaBank"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/fav2Bal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Rp 0"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/s2Tile3"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="8dp">
-
-                    <TextView
-                        android:id="@+id/fav3Name"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="ShopeePay"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/fav3Bal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Rp 0"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- SLIDE 3: CICILAN & TABUNGAN -->
-        <LinearLayout
-            android:id="@+id/slide3InstSavings"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/s3UnpaidHero"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Lunas"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/s3InstRatio"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="0/0 dibayar bulan ini"
-                android:textColor="#D1FAE5"
-                android:textSize="10sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/s3Tile1"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="8dp">
-
-                    <TextView
-                        android:id="@+id/s3SavLbl"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Tabungan"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/s3SavAmount"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Rp 0"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/s3Tile2"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="8dp">
-
-                    <TextView
-                        android:id="@+id/s3DueLbl"
+                        android:id="@+id/s3Page"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Jatuh tempo terdekat"
+                        android:text="3/4"
                         android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/s3DueVal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Tidak ada"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp"
+                        android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/s3UnpaidHero"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Lunas"
+                    android:textColor="#FFFFFF"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/s3InstRatio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="0/0 dibayar bulan ini"
+                    android:textColor="#D1FAE5"
+                    android:textSize="9.5sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/s3Tile1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="7dp">
+
+                        <TextView
+                            android:id="@+id/s3SavLbl"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Tabungan"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/s3SavAmount"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Rp 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/s3Tile2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="7dp">
+
+                        <TextView
+                            android:id="@+id/s3DueLbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Jatuh tempo terdekat"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/s3DueVal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Tidak ada"
+                            android:textColor="#FFFFFF"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
 
-        <!-- SLIDE 4: ARUS KAS BULAN INI & WISHLIST -->
-        <LinearLayout
-            android:id="@+id/slide4Cashflow"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:visibility="gone">
-
+            <!-- SLIDE 4: ARUS KAS BULAN INI & WISHLIST -->
             <LinearLayout
+                android:id="@+id/slide4Cashflow"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_height="match_parent"
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/s4Tile1"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="10dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/s4IncLbl"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/s4Header"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Masuk bulan ini"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/s4IncVal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
+                        android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Rp 0"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp"
+                        android:text="Arus Kas Bulan Ini"
+                        android:textColor="#A7F3D0"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/s4Page"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="4/4"
+                        android:textColor="#D1FAE5"
+                        android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/s4Tile2"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/widget_tile_bg"
-                    android:orientation="vertical"
-                    android:padding="10dp">
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/s4ExpLbl"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/s4Tile1"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Keluar bulan ini"
-                        android:textColor="#D1FAE5"
-                        android:textSize="10sp" />
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="8dp">
 
-                    <TextView
-                        android:id="@+id/s4ExpVal"
-                        android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/s4IncLbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Masuk bulan ini"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/s4IncVal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Rp 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/s4Tile2"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Rp 0"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:layout_weight="1"
+                        android:background="@drawable/widget_tile_bg"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+
+                        <TextView
+                            android:id="@+id/s4ExpLbl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Keluar bulan ini"
+                            android:textColor="#D1FAE5"
+                            android:textSize="9.5sp" />
+
+                        <TextView
+                            android:id="@+id/s4ExpVal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Rp 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/s4WishVal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="Belum ada wishlist aktif"
+                    android:textColor="#D1FAE5"
+                    android:textSize="10.5sp" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/s4WishVal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:text="Belum ada wishlist aktif"
-                android:textColor="#D1FAE5"
-                android:textSize="11sp" />
-        </LinearLayout>
+        </ViewFlipper>
     </FrameLayout>
 </LinearLayout>
