@@ -753,20 +753,33 @@
                             <span class="text-sm font-extrabold ink-primary tabular-nums mt-0.5 block" id="instTotalThisMonth">Rp 0</span>
                         </div>
                         <div class="surface-subtle rounded-xl p-3">
-                            <span class="text-[11px] ink-secondary block">Belum Dibayar</span>
+                            <span class="text-[11px] ink-secondary block">Sudah Bayar Bulan Ini</span>
+                            <span class="text-sm font-extrabold ink-brand tabular-nums mt-0.5 block" id="instPaidThisMonth">Rp 0</span>
+                        </div>
+                        <div class="surface-subtle rounded-xl p-3">
+                            <span class="text-[11px] ink-secondary block">Sisa Cicilan Tersisa</span>
                             <span class="text-sm font-extrabold ink-danger tabular-nums mt-0.5 block" id="instUnpaidThisMonth">Rp 0</span>
+                            <span class="text-[11px] ink-muted block mt-0.5" id="instUnpaidMeta">Belum lunas bulan ini</span>
                         </div>
                         <div class="surface-subtle rounded-xl p-3">
                             <span class="text-[11px] ink-secondary block">Sisa Utang Total</span>
                             <span class="text-sm font-extrabold ink-primary tabular-nums mt-0.5 block" id="instRemainingDebt">Rp 0</span>
                         </div>
-                        <div id="instRatioBox" class="surface-subtle rounded-xl p-3"></div>
+                        <div id="instRatioBox" class="surface-subtle rounded-xl p-3 col-span-2"></div>
                     </div>
 
                     <button type="button" onclick="openInstallmentModal()" class="w-full min-h-[44px] py-2.5 px-4 rounded-xl btn-primary font-extrabold text-xs flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-plus" aria-hidden="true"></i>
                         <span>Tambah Cicilan Baru</span>
                     </button>
+                </div>
+
+                <div id="installmentCategorySummaryCard" class="hidden surface-card rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wide ink-primary">Ringkasan per Kategori</h3>
+                        <span class="text-[11px] ink-secondary" id="instCategorySummaryHint">Total tetap terjaga</span>
+                    </div>
+                    <div id="installmentCategorySummaryList" class="space-y-2.5"></div>
                 </div>
 
                 <div class="surface-card rounded-2xl p-4 space-y-3">
@@ -1391,13 +1404,16 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <label for="settingsGeminiModelSelect" class="sr-only">Model Gemini</label>
-                        <select id="settingsGeminiModelSelect" class="input-field rounded-xl px-2.5 py-2.5 text-xs font-semibold">
+                        <select id="settingsGeminiModelSelect" class="input-field rounded-xl px-2.5 py-2.5 text-xs font-semibold flex-1 min-w-0">
                             <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-                            <option value="gemini-3.8-flash-lite">Gemini 3.8 Flash-Lite</option>
-                            <option value="auto">Otomatis</option>
+                            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+                            <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+                            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+                            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Preview)</option>
+                            <option value="auto">Otomatis (Fallback)</option>
                         </select>
-                        <button type="button" onclick="saveGeminiConfigFromSettings()" class="flex-1 min-h-[40px] py-2 rounded-xl btn-primary font-bold text-xs">
-                            Simpan API Key
+                        <button type="button" onclick="saveGeminiConfigFromSettings()" class="min-h-[40px] px-3.5 py-2 rounded-xl btn-primary font-bold text-xs shrink-0">
+                            Simpan
                         </button>
                     </div>
                 </div>
@@ -1775,9 +1791,17 @@
                 <div id="instFormPreview" class="hidden rounded-xl tone-amber p-3 text-xs"></div>
 
                 <div>
-                    <label for="instWalletSelect" class="block text-xs font-bold ink-secondary mb-1.5">8. Biasanya Bayar Dari</label>
+                    <label for="instWalletSelect" class="block text-xs font-bold ink-secondary mb-1.5">8. Dompet / Metode Pembayaran</label>
                     <select id="instWalletSelect" class="w-full input-field rounded-xl px-3.5 py-2.5 text-xs font-bold"></select>
                 </div>
+
+                <label id="instPaidThisMonthRow" class="flex items-start gap-2.5 surface-subtle rounded-xl p-3 cursor-pointer">
+                    <input type="checkbox" id="instPaidThisMonthCheck" class="mt-0.5 w-4 h-4 accent-emerald-700 shrink-0">
+                    <span class="text-xs leading-snug">
+                        <span class="font-bold ink-primary block">Sudah bayar bulan ini</span>
+                        <span class="text-[11px] ink-secondary">Otomatis memotong saldo dari dompet di atas sesuai nominal cicilan.</span>
+                    </span>
+                </label>
 
                 <div>
                     <label for="instNoteInput" class="block text-xs font-bold ink-secondary mb-1.5">9. Catatan (Opsional)</label>
@@ -1983,6 +2007,10 @@
 
             <!-- Live Financial Context Strip -->
             <div class="px-4 py-2.5 surface-subtle border-b shrink-0 space-y-2" style="border-color: var(--border);">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="aiModalModelSelect" class="text-[11px] font-bold ink-secondary shrink-0">Model AI</label>
+                    <select id="aiModalModelSelect" onchange="handleAiModelChange(this.value)" class="input-field rounded-lg px-2 py-1 text-[11px] font-semibold min-w-0 flex-1 max-w-[230px]"></select>
+                </div>
                 <div class="grid grid-cols-3 gap-1.5 text-[11px]">
                     <div class="surface-card px-2.5 py-1.5 rounded-lg">
                         <span class="ink-secondary block">Siap Pakai</span>
@@ -4006,13 +4034,179 @@
             renderInstallmentPage();
         }
 
+        function getInstallmentCategoryBreakdown() {
+            ensureInstallmentsState();
+            const map = {};
+            Object.keys(INSTALLMENT_TYPES).forEach(k => {
+                map[k] = {
+                    typeKey: k,
+                    meta: INSTALLMENT_TYPES[k],
+                    totalCount: 0,
+                    activeCount: 0,
+                    billCount: 0,
+                    paidCount: 0,
+                    unpaidCount: 0,
+                    totalThisMonth: 0,
+                    paidThisMonth: 0,
+                    unpaidThisMonth: 0,
+                    totalRemainingDebt: 0,
+                    totalRemainingCount: 0,
+                    hasOpenEndedRemaining: false,
+                    unpaidItems: []
+                };
+            });
+            state.installments.forEach(it => {
+                const key = INSTALLMENT_TYPES[it.type] ? it.type : 'lainnya';
+                const cat = map[key];
+                const s = getInstallmentStatus(it);
+                cat.totalCount++;
+                if (!s.isFinished) {
+                    cat.activeCount++;
+                    if (s.isOpenEnded) cat.hasOpenEndedRemaining = true;
+                    else {
+                        cat.totalRemainingDebt += s.remainingDebt || 0;
+                        cat.totalRemainingCount += s.remainingCount || 0;
+                    }
+                }
+                if (s.paidThisMonth) {
+                    const amt = Number(s.paidThisMonth.amount) || 0;
+                    cat.totalThisMonth += amt;
+                    cat.paidThisMonth += amt;
+                    cat.billCount++;
+                    cat.paidCount++;
+                } else if (s.billThisMonth) {
+                    const amt = Number(it.monthlyAmount) || 0;
+                    cat.totalThisMonth += amt;
+                    cat.unpaidThisMonth += amt;
+                    cat.billCount++;
+                    cat.unpaidCount++;
+                    cat.unpaidItems.push({ it, s });
+                }
+            });
+            return Object.values(map).filter(c => c.activeCount > 0 || c.paidCount > 0);
+        }
+
+        function recordInstallmentPayment(it, amount, wallet, dateStr) {
+            const s = getInstallmentStatus(it);
+            const txId = 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            const isoDate = buildIsoFromDateInput(dateStr || getTodayLocalDateStr());
+            const nth = s.paidCount + 1;
+            state.wallets[wallet] = (state.wallets[wallet] || 0) - amount;
+            state.transactions.unshift({
+                id: txId,
+                type: 'expense',
+                wallet,
+                category: 'cicilan',
+                amount,
+                note: `Bayar Cicilan: ${it.name} (${s.isOpenEnded ? 'ke-' + nth : nth + '/' + s.tenor})`,
+                date: isoDate,
+                installmentId: it.id
+            });
+            it.payments.push({ monthKey: s.curKey, txId, amount, wallet, date: isoDate });
+        }
+
+        function payInstallmentQuickThisMonth(id) {
+            ensureInstallmentsState();
+            const it = state.installments.find(x => x.id === id);
+            if (!it) return;
+            const s = getInstallmentStatus(it);
+            if (!s.billThisMonth) { showToast('Cicilan ini sudah dibayar bulan ini.', 'warning'); return; }
+            const wallet = it.wallet || getOrderedActiveWalletIds()[0];
+            const amount = Number(it.monthlyAmount) || 0;
+            if (amount <= 0) { showToast('Nominal cicilan tidak valid.', 'error'); return; }
+            const wm = getWalletMeta(wallet);
+            const bal = Number((state.wallets && state.wallets[wallet]) || 0);
+            if (bal < amount) {
+                showToast(`Saldo ${wm.name} (${formatRupiah(bal)}) tidak cukup untuk memotong ${formatRupiah(amount)}.`, 'error');
+                return;
+            }
+            const apply = () => {
+                recordInstallmentPayment(it, amount, wallet, getTodayLocalDateStr());
+                state.transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+                saveState();
+                renderApp();
+                const after = getInstallmentStatus(it);
+                showToast(after.isFinished
+                    ? `Cicilan "${it.name}" lunas! Saldo ${wm.name} terpotong ${formatRupiah(amount)}.`
+                    : `Sudah bayar bulan ini: "${it.name}". Saldo ${wm.name} terpotong ${formatRupiah(amount)}.`);
+            };
+            if (wallet === getSavingsWalletId()) {
+                const sm = getSavingsMetrics();
+                if (amount > sm.safeToSpend) {
+                    openConfirmModal(
+                        'Potong Saldo Tabungan?',
+                        `Membayar "${it.name}" (${formatRupiah(amount)}) dari ${wm.name} melebihi batas aman ${formatRupiah(sm.safeToSpend)}. Tabungan akan terpakai ${formatRupiah(amount - sm.safeToSpend)}.`,
+                        'Ya, Potong & Bayar',
+                        apply
+                    );
+                    return;
+                }
+            }
+            apply();
+        }
+
+        function payInstallmentCategoryThisMonth(typeKey) {
+            ensureInstallmentsState();
+            const cat = getInstallmentCategoryBreakdown().find(c => c.typeKey === typeKey);
+            if (!cat || cat.unpaidItems.length === 0) {
+                showToast('Semua cicilan di kategori ini sudah dibayar bulan ini.', 'warning');
+                return;
+            }
+            const neededByWallet = {};
+            cat.unpaidItems.forEach(({ it }) => {
+                const w = it.wallet || getOrderedActiveWalletIds()[0];
+                neededByWallet[w] = (neededByWallet[w] || 0) + (Number(it.monthlyAmount) || 0);
+            });
+            for (const [w, need] of Object.entries(neededByWallet)) {
+                const bal = Number((state.wallets && state.wallets[w]) || 0);
+                if (bal < need) {
+                    const wm = getWalletMeta(w);
+                    showToast(`Saldo ${wm.name} (${formatRupiah(bal)}) tidak cukup untuk total ${formatRupiah(need)} di kategori ${cat.meta.label}.`, 'error');
+                    return;
+                }
+            }
+            const apply = () => {
+                const today = getTodayLocalDateStr();
+                cat.unpaidItems.forEach(({ it }) => {
+                    const w = it.wallet || getOrderedActiveWalletIds()[0];
+                    recordInstallmentPayment(it, Number(it.monthlyAmount) || 0, w, today);
+                });
+                state.transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+                saveState();
+                renderApp();
+                showToast(`Kategori ${cat.meta.label} (${cat.unpaidItems.length} cicilan) dibayar bulan ini. Total ${formatRupiah(cat.unpaidThisMonth)} terpotong.`);
+            };
+            const savId = getSavingsWalletId();
+            if (neededByWallet[savId]) {
+                const sm = getSavingsMetrics();
+                if (neededByWallet[savId] > sm.safeToSpend) {
+                    openConfirmModal(
+                        `Potong Tabungan (${cat.meta.label})?`,
+                        `Pembayaran kategori ${cat.meta.label} memakai ${formatRupiah(neededByWallet[savId])} dari ${sm.savingsWalletName} (batas aman ${formatRupiah(sm.safeToSpend)}). Tabungan akan terpakai ${formatRupiah(neededByWallet[savId] - sm.safeToSpend)}.`,
+                        'Ya, Potong & Bayar',
+                        apply
+                    );
+                    return;
+                }
+            }
+            apply();
+        }
+
         function renderInstallmentPage() {
             const container = document.getElementById('installmentContainer');
             if (!container) return;
             const sum = getInstallmentSummary();
 
             document.getElementById('instTotalThisMonth').textContent = displayMoney(sum.totalThisMonth);
-            document.getElementById('instUnpaidThisMonth').textContent = displayMoney(sum.unpaidAmount);
+            const paidEl = document.getElementById('instPaidThisMonth');
+            if (paidEl) paidEl.textContent = displayMoney(sum.paidAmount);
+            const unpaidEl = document.getElementById('instUnpaidThisMonth');
+            unpaidEl.textContent = displayMoney(sum.unpaidAmount);
+            unpaidEl.className = 'text-sm font-extrabold tabular-nums mt-0.5 block ' + (sum.unpaidAmount > 0 ? 'ink-danger' : 'ink-brand');
+            const unpaidMeta = document.getElementById('instUnpaidMeta');
+            if (unpaidMeta) {
+                unpaidMeta.textContent = sum.unpaidCount > 0 ? `${sum.unpaidCount} cicilan belum lunas` : (sum.billCount > 0 ? 'Semua lunas bulan ini' : 'Belum ada tagihan');
+            }
             document.getElementById('instRemainingDebt').textContent = displayMoney(sum.totalRemainingDebt);
             document.getElementById('instMonthLabel').textContent = `Tagihan ${new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })} · ${sum.paidCount}/${sum.billCount} dibayar`;
 
@@ -4022,7 +4216,73 @@
             } else {
                 const cls = sum.ratioPct > 50 ? 'ink-danger' : (sum.ratioPct > 30 ? 'ink-amber' : 'ink-brand');
                 const note = sum.ratioPct > 50 ? 'Tinggi (>50%)' : (sum.ratioPct > 30 ? 'Waspada (>30%)' : 'Sehat (<=30%)');
-                ratioEl.innerHTML = `<span class="text-[11px] ink-secondary block">Rasio Pemasukan</span><span class="text-sm font-extrabold ${cls} tabular-nums mt-0.5 block">${sum.ratioPct}%</span><span class="text-[11px] ${cls}">${note}</span>`;
+                ratioEl.innerHTML = `<div class="flex items-center justify-between gap-2"><div><span class="text-[11px] ink-secondary block">Rasio Pemasukan</span><span class="text-[11px] ${cls}">${note}</span></div><span class="text-base font-extrabold ${cls} tabular-nums">${sum.ratioPct}%</span></div>`;
+            }
+
+            const catCard = document.getElementById('installmentCategorySummaryCard');
+            const catList = document.getElementById('installmentCategorySummaryList');
+            const categories = getInstallmentCategoryBreakdown();
+            if (catCard && catList) {
+                if (categories.length === 0) {
+                    catCard.classList.add('hidden');
+                } else {
+                    catCard.classList.remove('hidden');
+                    catList.innerHTML = categories.map(cat => {
+                        const pct = cat.totalThisMonth > 0 ? Math.min(100, Math.round((cat.paidThisMonth / cat.totalThisMonth) * 100)) : 0;
+                        const remainingDetail = cat.unpaidCount > 0
+                            ? `<div class="flex items-center justify-between gap-2 text-[11px] pt-1 border-t" style="border-color: var(--border);">
+                                    <span class="ink-danger font-bold">Sisa cicilan tersisa (${cat.unpaidCount} belum lunas)</span>
+                                    <span class="font-extrabold ink-danger tabular-nums">${displayMoney(cat.unpaidThisMonth)}</span>
+                               </div>`
+                            : '';
+                        const tenorRemaining = cat.totalRemainingDebt > 0
+                            ? `<p class="text-[11px] ink-secondary">Total belum lunas keseluruhan: <b class="ink-primary tabular-nums">${displayMoney(cat.totalRemainingDebt)}</b> (${cat.totalRemainingCount}x lagi)</p>`
+                            : (cat.hasOpenEndedRemaining ? `<p class="text-[11px] ink-secondary">Cicilan rutin aktif tanpa tenor.</p>` : '');
+                        const actionHtml = cat.unpaidItems.length > 0
+                            ? `<button type="button" onclick="payInstallmentCategoryThisMonth('${cat.typeKey}')" class="w-full min-h-[38px] py-1.5 px-3 rounded-xl btn-primary font-bold text-xs flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                    <span>Sudah Bayar Bulan Ini (${displayMoney(cat.unpaidThisMonth)})</span>
+                               </button>`
+                            : `<span class="w-full min-h-[36px] py-1.5 px-3 rounded-xl tone-brand text-xs font-bold flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                    <span>Sudah bayar bulan ini</span>
+                               </span>`;
+
+                        return `
+                            <div class="surface-subtle rounded-xl p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-8 h-8 rounded-lg tone-amber flex items-center justify-center text-xs shrink-0" aria-hidden="true"><i class="fa-solid ${cat.meta.icon}"></i></span>
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-extrabold ink-primary truncate">${escHtml(cat.meta.label)}</p>
+                                            <p class="text-[11px] ink-secondary">${cat.paidCount}/${cat.billCount} dibayar bulan ini</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <span class="text-[11px] ink-secondary block">Total Cicilan</span>
+                                        <span class="text-xs font-extrabold ink-primary tabular-nums">${displayMoney(cat.totalThisMonth)}</span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                    <div class="surface-card rounded-lg px-2.5 py-1.5">
+                                        <span class="ink-secondary block">Sudah Bayar Bln Ini</span>
+                                        <span class="font-extrabold ink-brand tabular-nums">${displayMoney(cat.paidThisMonth)}</span>
+                                    </div>
+                                    <div class="surface-card rounded-lg px-2.5 py-1.5">
+                                        <span class="ink-secondary block">Belum Lunas Bln Ini</span>
+                                        <span class="font-extrabold tabular-nums ${cat.unpaidThisMonth > 0 ? 'ink-danger' : 'ink-brand'}">${displayMoney(cat.unpaidThisMonth)}</span>
+                                    </div>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full overflow-hidden surface-card">
+                                    <div class="h-full rounded-full" style="width:${pct}%; background-color: var(--brand);"></div>
+                                </div>
+                                ${remainingDetail}
+                                ${tenorRemaining}
+                                ${actionHtml}
+                            </div>
+                        `;
+                    }).join('');
+                }
             }
 
             const filter = state.installmentFilter || 'active';
@@ -4049,11 +4309,11 @@
                 const type = INSTALLMENT_TYPES[it.type] || INSTALLMENT_TYPES.lainnya;
                 const wm = getWalletMeta(it.wallet);
                 const progressHtml = s.isOpenEnded
-                    ? `<p class="text-xs ink-secondary">Rutin tanpa tenor · sudah bayar <b>${s.paidCount}x</b></p>`
+                    ? `<p class="text-xs ink-secondary">Rutin tanpa tenor · sudah bayar <b>${s.paidCount}x</b>${s.billThisMonth ? ` · <span class="ink-danger font-bold">Sisa cicilan tersisa: ${displayMoney(it.monthlyAmount)}</span>` : ''}</p>`
                     : `
                         <div class="flex justify-between text-xs mb-1">
-                            <span class="ink-secondary">Progres: <b class="ink-primary">${s.paidCount}/${s.tenor}x</b></span>
-                            <span class="ink-secondary">${s.isFinished ? '<b class="ink-brand">Lunas</b>' : `Sisa <b class="ink-primary">${s.remainingCount}x</b> · ${displayMoney(s.remainingDebt)}`}</span>
+                            <span class="ink-secondary">Progres: <b class="ink-primary">${s.paidCount}/${s.tenor}x</b> (total ${displayMoney(it.monthlyAmount * s.tenor)})</span>
+                            <span class="ink-secondary">${s.isFinished ? '<b class="ink-brand">Lunas</b>' : `Sisa cicilan tersisa <b class="ink-primary">${s.remainingCount}x</b> · ${displayMoney(s.remainingDebt)}`}</span>
                         </div>
                         <div class="w-full h-2 rounded-full overflow-hidden surface-card">
                             <div class="h-full rounded-full" style="width:${s.progressPct}%; background-color: var(--brand);"></div>
@@ -4063,11 +4323,16 @@
 
                 let actionHtml = '';
                 if (s.billThisMonth) {
-                    actionHtml = `<button type="button" onclick="openInstallmentPayModal('${it.id}')" class="flex-1 min-h-[40px] py-2 px-3 rounded-xl btn-primary font-bold text-xs">Bayar ${displayMoney(it.monthlyAmount)}</button>`;
+                    actionHtml = `
+                        <button type="button" onclick="payInstallmentQuickThisMonth('${it.id}')" class="flex-1 min-h-[40px] py-2 px-3 rounded-xl btn-primary font-bold text-xs flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i>
+                            <span>Sudah Bayar Bulan Ini</span>
+                        </button>
+                        <button type="button" onclick="openInstallmentPayModal('${it.id}')" aria-label="Atur dompet atau nominal bayar ${escHtml(it.name)}" class="min-w-[40px] min-h-[40px] rounded-xl btn-secondary flex items-center justify-center" title="Atur dompet/nominal"><i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i></button>`;
                 } else if (s.paidThisMonth) {
                     const paidWm = getWalletMeta(s.paidThisMonth.wallet);
                     actionHtml = `
-                        <span class="flex-1 min-h-[40px] py-2 px-2.5 rounded-xl tone-brand text-xs font-bold flex items-center justify-center truncate">${new Date(s.paidThisMonth.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} · ${escHtml(paidWm.shortName || paidWm.name)}</span>
+                        <span class="flex-1 min-h-[40px] py-2 px-2.5 rounded-xl tone-brand text-xs font-bold flex items-center justify-center truncate">Sudah bayar · ${new Date(s.paidThisMonth.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} · ${escHtml(paidWm.shortName || paidWm.name)}</span>
                         <button type="button" onclick="undoInstallmentPayment('${it.id}')" class="min-h-[40px] py-2 px-3 rounded-xl btn-secondary text-xs font-bold">Batal</button>`;
                 }
 
@@ -4109,11 +4374,16 @@
             document.getElementById('instEditId').value = '';
             document.getElementById('instStartMonthInput').value = getMonthKey();
             document.getElementById('installmentModalTitle').textContent = 'Tambah Cicilan Baru';
+            const paidRow = document.getElementById('instPaidThisMonthRow');
+            const paidCheck = document.getElementById('instPaidThisMonthCheck');
+            if (paidRow) paidRow.classList.remove('hidden');
+            if (paidCheck) paidCheck.checked = false;
             populateWalletSelect('instWalletSelect', getOrderedActiveWalletIds()[0]);
 
             if (editId) {
                 const it = state.installments.find(x => x.id === editId);
                 if (it) {
+                    if (paidRow) paidRow.classList.add('hidden');
                     document.getElementById('installmentModalTitle').textContent = 'Edit Cicilan';
                     document.getElementById('instEditId').value = it.id;
                     document.getElementById('instNameInput').value = it.name;
@@ -4167,17 +4437,41 @@
             if (tenor > 0 && initialPaid > tenor) { showToast('Jumlah sudah dibayar melebihi tenor.', 'error'); return; }
 
             const editId = document.getElementById('instEditId').value;
+            const markPaidNow = !editId && Boolean((document.getElementById('instPaidThisMonthCheck') || {}).checked);
             if (editId) {
                 const it = state.installments.find(x => x.id === editId);
                 if (it) Object.assign(it, { name, monthlyAmount, tenor, initialPaid, dueDay, startMonth, notes, type, wallet });
                 showToast(`Cicilan "${name}" diperbarui.`);
             } else {
-                state.installments.push({
+                const curKey = getMonthKey();
+                if (markPaidNow) {
+                    if (startMonth > curKey) {
+                        showToast('Cicilan belum mulai bulan ini, hapus centang "Sudah bayar bulan ini".', 'error');
+                        return;
+                    }
+                    if (tenor > 0 && initialPaid >= tenor) {
+                        showToast('Cicilan sudah mencapai tenor penuh.', 'error');
+                        return;
+                    }
+                    const bal = Number((state.wallets && state.wallets[wallet]) || 0);
+                    if (bal < monthlyAmount) {
+                        showToast(`Saldo ${getWalletMeta(wallet).name} (${formatRupiah(bal)}) tidak cukup untuk memotong ${formatRupiah(monthlyAmount)}.`, 'error');
+                        return;
+                    }
+                }
+                const newInst = {
                     id: 'inst_' + Date.now(),
                     name, monthlyAmount, tenor, initialPaid, dueDay, startMonth, notes, type, wallet,
                     payments: [], createdAt: new Date().toISOString()
-                });
-                showToast(`Cicilan "${name}" ditambahkan.`);
+                };
+                state.installments.push(newInst);
+                if (markPaidNow) {
+                    recordInstallmentPayment(newInst, monthlyAmount, wallet, getTodayLocalDateStr());
+                    state.transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+                    showToast(`Cicilan "${name}" ditambahkan & saldo ${getWalletMeta(wallet).name} terpotong ${formatRupiah(monthlyAmount)}.`);
+                } else {
+                    showToast(`Cicilan "${name}" ditambahkan.`);
+                }
             }
             saveState();
             closeModal('installmentModal');
@@ -4259,22 +4553,8 @@
                 showToast(`Saldo ${getWalletMeta(wallet).name} tidak mencukupi.`, 'error');
                 return;
             }
-            const txId = 'tx_' + Date.now();
-            const isoDate = buildIsoFromDateInput(dateStr);
-            const nth = s.paidCount + 1;
-            state.wallets[wallet] -= amount;
-            state.transactions.unshift({
-                id: txId,
-                type: 'expense',
-                wallet,
-                category: 'cicilan',
-                amount,
-                note: `Bayar Cicilan: ${it.name} (${s.isOpenEnded ? 'ke-' + nth : nth + '/' + s.tenor})`,
-                date: isoDate,
-                installmentId: it.id
-            });
+            recordInstallmentPayment(it, amount, wallet, dateStr);
             state.transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
-            it.payments.push({ monthKey: s.curKey, txId, amount, wallet, date: isoDate });
             saveState();
             closeModal('installmentPayModal');
             renderApp();
@@ -5364,11 +5644,44 @@
         const GEMINI_KEY_STORAGE = 'dompet_jordi_gemini_api_key';
         const GEMINI_MODEL_STORAGE = 'dompet_jordi_gemini_model';
         const AI_CHAT_STORAGE = 'dompet_jordi_ai_chat_history';
+        const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+        const GEMINI_MODELS = [
+            { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+            { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash' },
+            { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
+            { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
+            { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro (Preview)' },
+            { id: 'auto', label: 'Otomatis (Fallback)' }
+        ];
         let aiChatHistory = [];
         let isAiLoading = false;
 
         function getGeminiApiKey() { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); }
-        function getGeminiModel() { return localStorage.getItem(GEMINI_MODEL_STORAGE) || 'gemini-3.8-flash'; }
+        function getGeminiModel() {
+            const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
+            const valid = GEMINI_MODELS.some(m => m.id === saved);
+            if (!saved || !valid) {
+                if (saved && !valid) localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_GEMINI_MODEL);
+                return DEFAULT_GEMINI_MODEL;
+            }
+            return saved;
+        }
+        function getGeminiModelLabel(id) {
+            return (GEMINI_MODELS.find(m => m.id === id) || {}).label || id;
+        }
+        function populateGeminiModelSelects() {
+            const opts = GEMINI_MODELS.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
+            ['settingsGeminiModelSelect', 'aiModalModelSelect'].forEach(elId => {
+                const el = document.getElementById(elId);
+                if (el && el.options.length !== GEMINI_MODELS.length) el.innerHTML = opts;
+            });
+        }
+        function handleAiModelChange(modelId) {
+            const valid = GEMINI_MODELS.some(m => m.id === modelId) ? modelId : DEFAULT_GEMINI_MODEL;
+            localStorage.setItem(GEMINI_MODEL_STORAGE, valid);
+            syncGeminiUiState();
+            showToast(`Model AI diubah ke ${getGeminiModelLabel(valid)}.`);
+        }
 
         function loadAiChatHistory() {
             try {
@@ -5399,15 +5712,20 @@
         }
 
         function syncGeminiUiState() {
+            populateGeminiModelSelects();
             const key = getGeminiApiKey();
             const model = getGeminiModel();
             const setInput = document.getElementById('settingsGeminiApiKeyInput');
             const setModel = document.getElementById('settingsGeminiModelSelect');
+            const modalModel = document.getElementById('aiModalModelSelect');
+            const modalSub = document.getElementById('aiModalSubtitle');
             const setBadge = document.getElementById('settingsApiKeyBadge');
             const inlineInput = document.getElementById('inlineGeminiApiKeyInput');
             const bannerBadge = document.getElementById('aiBannerStatusBadge');
             if (setInput) setInput.value = key;
             if (setModel) setModel.value = model;
+            if (modalModel) modalModel.value = model;
+            if (modalSub) modalSub.textContent = `${getGeminiModelLabel(model)} · Sinkron semua dompet`;
             if (inlineInput) inlineInput.value = key;
             if (setBadge) {
                 setBadge.textContent = key ? 'Aktif' : 'Belum Diisi';
@@ -5674,10 +5992,10 @@
 
             const preferred = getGeminiModel();
             const models = preferred === 'auto'
-                ? ['gemini-3.8-flash', 'gemini-3.8-flash-lite', 'gemini-3.5-flash']
-                : [preferred, 'gemini-3.8-flash', 'gemini-3.8-flash-lite'];
+                ? ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']
+                : [preferred, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 
-            let replyText = null, lastErr = '';
+            let replyText = null, lastErr = '', usedModel = '';
             for (const m of models.filter((v, i, a) => a.indexOf(v) === i)) {
                 try {
                     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -5688,19 +6006,21 @@
                     const data = await res.json();
                     if (res.ok && data.candidates && data.candidates[0]?.content?.parts) {
                         const parts = data.candidates[0].content.parts.filter(p => p.text && !p.thought).map(p => p.text);
-                        if (parts.length > 0) { replyText = parts.join('\n'); break; }
+                        if (parts.length > 0) { replyText = parts.join('\n'); usedModel = m; break; }
                     }
-                    lastErr = data?.error?.message || `HTTP ${res.status}`;
+                    lastErr = `${m}: ${data?.error?.message || `HTTP ${res.status}`}`;
                     if (res.status === 403 || res.status === 429) break;
                 } catch (err) {
-                    lastErr = err.message || 'Gagal terhubung ke internet';
+                    lastErr = `${m}: ${err.message || 'Gagal terhubung ke internet'}`;
                 }
             }
 
             isAiLoading = false;
             aiChatHistory.push({
                 role: 'assistant',
-                text: replyText || `**Gagal menghubungi Gemini API.** Alasan: *${lastErr}*. Periksa koneksi internet dan API Key kamu.`,
+                text: replyText
+                    ? `${replyText}\n\n*Model: ${usedModel}*`
+                    : `**Gagal menghubungi Gemini API.** Alasan: *${lastErr}*. Periksa koneksi internet, API Key, atau ganti model AI di atas.`,
                 time: new Date().toISOString()
             });
             saveAiChatHistory();
