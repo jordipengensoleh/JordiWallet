@@ -210,6 +210,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   child: GlassChip(
                     label: p.$1,
                     selected: false,
+                    alwaysLit: true,
                     onTap: () => _send(p.$2),
                   ),
                 ),

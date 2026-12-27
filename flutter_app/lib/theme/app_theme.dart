@@ -82,18 +82,21 @@ class AppColors extends ThemeExtension<AppColors> {
   bool get isGlass => kind == AppThemeKind.modernGlass;
   bool get isSoftGradient => kind == AppThemeKind.softGradient;
 
+  Color get inkInactive => isGlass ? const Color(0xFF6B7384) : inkSecondary;
+
   List<Shadow> get activeNeonShadows => isGlass
       ? const [
-          Shadow(color: Color(0x6BFFFFFF), blurRadius: 6),
-          Shadow(color: Color(0x42FFFFFF), blurRadius: 16),
-          Shadow(color: Color(0x21DBEAFE), blurRadius: 30),
+          Shadow(color: Color(0x99FFFFFF), blurRadius: 5),
+          Shadow(color: Color(0x5CE8F3FF), blurRadius: 14),
+          Shadow(color: Color(0x30FFFFFF), blurRadius: 26),
         ]
       : const [];
 
   List<Shadow> get softNeonShadows => isGlass
       ? const [
-          Shadow(color: Color(0x4DFFFFFF), blurRadius: 8),
-          Shadow(color: Color(0x24E2EEFF), blurRadius: 22),
+          Shadow(color: Color(0x78FFFFFF), blurRadius: 6),
+          Shadow(color: Color(0x40E8F3FF), blurRadius: 16),
+          Shadow(color: Color(0x1EFFFFFF), blurRadius: 28),
         ]
       : const [];
 
@@ -185,34 +188,34 @@ class AppColors extends ThemeExtension<AppColors> {
     heroEnd: Color(0xFF3A838A),
   );
 
-  // Modern Liquid Glass (iOS/macOS smoked dark obsidian glass + white neon glow on active)
+  // Modern Liquid Glass (pure black base, dark grey inactive, crystal transparent center + border-only neon white glow)
   static const modernGlass = AppColors(
     kind: AppThemeKind.modernGlass,
-    bgPage: Color(0xFF06080D),
-    bgCard: Color(0x9E141822),
-    bgSubtle: Color(0x781B202C),
-    border: Color(0x2EFFFFFF),
-    borderStrong: Color(0x47FFFFFF),
-    inkPrimary: Color(0xFFE5EAF2),
-    inkSecondary: Color(0xFF8D96A8),
-    inkMuted: Color(0xFF6B7487),
+    bgPage: Color(0xFF030407),
+    bgCard: Color(0xD906080D),
+    bgSubtle: Color(0x73080B12),
+    border: Color(0x26FFFFFF),
+    borderStrong: Color(0x3DFFFFFF),
+    inkPrimary: Color(0xFFF5F8FF),
+    inkSecondary: Color(0xFF7D8699),
+    inkMuted: Color(0xFF5D6577),
     brand: Color(0xFFFFFFFF),
     brandHover: Color(0xFFE5ECF6),
-    brandSoft: Color(0x29FFFFFF),
-    brandBorder: Color(0x80FFFFFF),
+    brandSoft: Color(0x14FFFFFF),
+    brandBorder: Color(0x75FFFFFF),
     brandInk: Color(0xFFFFFFFF),
-    tealSoft: Color(0x2638BDF8),
-    tealBorder: Color(0x667DD3FC),
+    tealSoft: Color(0x1A38BDF8),
+    tealBorder: Color(0x597DD3FC),
     tealInk: Color(0xFFBAE6FD),
-    amberSoft: Color(0x26F59E0B),
-    amberBorder: Color(0x66FCD34D),
+    amberSoft: Color(0x1AF59E0B),
+    amberBorder: Color(0x59FCD34D),
     amberInk: Color(0xFFFDE68A),
     danger: Color(0xFFF43F5E),
-    dangerSoft: Color(0x2BF43F5E),
+    dangerSoft: Color(0x21F43F5E),
     dangerBorder: Color(0x66FDA4AF),
     dangerInk: Color(0xFFFECDD3),
-    heroStart: Color(0xA6151A26),
-    heroEnd: Color(0x851F2638),
+    heroStart: Color(0xA6080B12),
+    heroEnd: Color(0x850D121D),
   );
 
   static AppColors forKind(AppThemeKind kind) {
@@ -311,27 +314,31 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: isGlass ? const Color(0x52121826) : (kind == AppThemeKind.softGradient ? const Color(0xFF1A7F64) : const Color(0xFF0B6E4F)),
+          backgroundColor: isGlass ? const Color(0x3805070C) : (kind == AppThemeKind.softGradient ? const Color(0xFF1A7F64) : const Color(0xFF0B6E4F)),
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 44),
-          side: isGlass ? const BorderSide(color: Color(0x80FFFFFF), width: 1.0) : BorderSide.none,
+          side: isGlass ? const BorderSide(color: Color(0xB8FFFFFF), width: 1.15) : BorderSide.none,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isGlass ? 14 : 12)),
           textStyle: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            shadows: isGlass ? c.softNeonShadows : null,
+            shadows: isGlass ? c.activeNeonShadows : null,
           ),
           elevation: 0,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          backgroundColor: isGlass ? const Color(0x47171B26) : c.bgSubtle,
-          foregroundColor: c.inkPrimary,
+          backgroundColor: isGlass ? Colors.transparent : c.bgSubtle,
+          foregroundColor: isGlass ? Colors.white : c.inkPrimary,
           minimumSize: const Size(0, 44),
-          side: BorderSide(color: c.borderStrong),
+          side: BorderSide(color: isGlass ? const Color(0x73FFFFFF) : c.borderStrong),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isGlass ? 14 : 12)),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          textStyle: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            shadows: isGlass ? c.softNeonShadows : null,
+          ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(

@@ -92,14 +92,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: (c.isGlass && sel) ? Colors.white : c.inkPrimary,
+                                  color: c.isGlass ? (sel ? Colors.white : c.inkInactive) : c.inkPrimary,
                                   shadows: (c.isGlass && sel) ? c.activeNeonShadows : null,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
                                 kind.subtitle,
-                                style: TextStyle(fontSize: 10, color: c.inkSecondary),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: c.isGlass ? (sel ? const Color(0xFFDCE6F7) : c.inkMuted) : c.inkSecondary,
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ],
@@ -170,7 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               fontWeight: FontWeight.w600,
                               color: s.widgetStyle == opt.$1
                                   ? (c.isGlass ? Colors.white : c.brandInk)
-                                  : c.inkPrimary,
+                                  : (c.isGlass ? c.inkInactive : c.inkPrimary),
                               shadows: (c.isGlass && s.widgetStyle == opt.$1) ? c.activeNeonShadows : null,
                             ),
                           ),

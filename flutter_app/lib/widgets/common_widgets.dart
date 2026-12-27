@@ -150,7 +150,7 @@ class SheetHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
       decoration: BoxDecoration(
-        color: c.bgCard,
+        color: c.isGlass ? Colors.transparent : c.bgCard,
         border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: Row(
@@ -163,7 +163,7 @@ class SheetHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: iconBorder),
             ),
-            child: Icon(icon, size: 18, color: iconFg),
+            child: Icon(icon, size: 18, color: iconFg, shadows: c.isGlass ? c.softNeonShadows : null),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -172,7 +172,12 @@ class SheetHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.inkPrimary),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: c.inkPrimary,
+                    shadows: c.isGlass ? c.softNeonShadows : null,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -238,27 +243,51 @@ class RupiahField extends StatelessWidget {
               for (var i = 0; i < presets.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
                 Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                  child: JellyTap(
                     onTap: () {
                       final next = parseRupiah(controller.text) + presets[i];
                       controller.text = formatRupiah(next, includePrefix: false);
                       controller.selection = TextSelection.collapsed(offset: controller.text.length);
                       onChanged?.call(next);
                     },
-                    child: Container(
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: c.bgSubtle,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: c.borderStrong),
-                      ),
-                      child: Text(
-                        _presetLabel(presets[i]),
-                        style: kTabular.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: c.inkPrimary),
-                      ),
-                    ),
+                    child: c.isGlass
+                        ? CustomPaint(
+                            foregroundPainter: const LiquidGlassRimPainter(
+                              radius: 10,
+                              lit: false,
+                              softRim: true,
+                            ),
+                            child: Container(
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: const Color(0x1F04060B),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                _presetLabel(presets[i]),
+                                style: kTabular.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                  shadows: c.softNeonShadows,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Container(
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: c.bgSubtle,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: c.borderStrong),
+                            ),
+                            child: Text(
+                              _presetLabel(presets[i]),
+                              style: kTabular.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: c.inkPrimary),
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -299,8 +328,9 @@ class SelectableCardBox extends StatelessWidget {
           padding: padding,
           radius: 13,
           glowing: selected,
+          softRim: false,
           subtle: !selected,
-          blurSigma: 6,
+          blurSigma: 5,
           child: child,
         ),
       );
@@ -331,10 +361,10 @@ Future<T?> showAppBottomSheet<T>(BuildContext context, Widget child) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: c.isGlass ? const Color(0xE80E121C) : c.bgCard,
+    backgroundColor: c.isGlass ? const Color(0xEB04060A) : c.bgCard,
     shape: RoundedRectangleBorder(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      side: c.isGlass ? const BorderSide(color: Color(0x47FFFFFF)) : BorderSide.none,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      side: c.isGlass ? const BorderSide(color: Color(0x52FFFFFF), width: 1.0) : BorderSide.none,
     ),
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),

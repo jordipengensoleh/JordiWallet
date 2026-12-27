@@ -5,6 +5,7 @@ import '../state/wallet_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'common_widgets.dart';
+import 'glass_ui.dart';
 
 // ==========================================================
 // 1. TAMBAH SALDO SHEET (WITH JENIS PEMASUKAN: UTAMA / PASIF)
@@ -83,9 +84,23 @@ class _TopupSheetState extends State<_TopupSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Utama', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                            Text(
+                              'Utama',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: c.isGlass ? (_incomeSubType == 'utama' ? Colors.white : c.inkInactive) : c.inkPrimary,
+                                shadows: (c.isGlass && _incomeSubType == 'utama') ? c.activeNeonShadows : null,
+                              ),
+                            ),
                             const SizedBox(height: 4),
-                            Text('Gaji atau pemasukan rutin', style: TextStyle(fontSize: 11, color: c.inkSecondary)),
+                            Text(
+                              'Gaji atau pemasukan rutin',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: c.isGlass ? (_incomeSubType == 'utama' ? const Color(0xFFDCE6F7) : c.inkMuted) : c.inkSecondary,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -98,9 +113,23 @@ class _TopupSheetState extends State<_TopupSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Pasif', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                            Text(
+                              'Pasif',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: c.isGlass ? (_incomeSubType == 'pasif' ? Colors.white : c.inkInactive) : c.inkPrimary,
+                                shadows: (c.isGlass && _incomeSubType == 'pasif') ? c.activeNeonShadows : null,
+                              ),
+                            ),
                             const SizedBox(height: 4),
-                            Text('Bonus, sampingan, hadiah', style: TextStyle(fontSize: 11, color: c.inkSecondary)),
+                            Text(
+                              'Bonus, sampingan, hadiah',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: c.isGlass ? (_incomeSubType == 'pasif' ? const Color(0xFFDCE6F7) : c.inkMuted) : c.inkSecondary,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -320,25 +349,11 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
                   runSpacing: 8,
                   children: kExpenseCategories.map((cat) {
                     final sel = _category == cat.id;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                    return GlassChip(
+                      label: cat.label,
+                      icon: cat.icon,
+                      selected: sel,
                       onTap: () => setState(() => _category = cat.id),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: sel ? c.brandSoft : c.bgSubtle,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: sel ? c.brand : c.border),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(cat.icon, size: 14, color: sel ? c.brandInk : c.inkSecondary),
-                            const SizedBox(width: 6),
-                            Text(cat.label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: sel ? c.brandInk : c.inkPrimary)),
-                          ],
-                        ),
-                      ),
                     );
                   }).toList(),
                 ),
@@ -515,9 +530,23 @@ class _IncomeSheetState extends State<_IncomeSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Gaji tetap', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                            Text(
+                              'Gaji tetap',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: c.isGlass ? (_incomeType == 'gaji' ? Colors.white : c.inkInactive) : c.inkPrimary,
+                                shadows: (c.isGlass && _incomeType == 'gaji') ? c.activeNeonShadows : null,
+                              ),
+                            ),
                             const SizedBox(height: 4),
-                            Text('Pemasukan rutin bulanan', style: TextStyle(fontSize: 11, color: c.inkSecondary)),
+                            Text(
+                              'Pemasukan rutin bulanan',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: c.isGlass ? (_incomeType == 'gaji' ? const Color(0xFFDCE6F7) : c.inkMuted) : c.inkSecondary,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -533,9 +562,23 @@ class _IncomeSheetState extends State<_IncomeSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Tambahan / Pasif', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkPrimary)),
+                            Text(
+                              'Tambahan / Pasif',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: c.isGlass ? (_incomeType == 'pasif' ? Colors.white : c.inkInactive) : c.inkPrimary,
+                                shadows: (c.isGlass && _incomeType == 'pasif') ? c.activeNeonShadows : null,
+                              ),
+                            ),
                             const SizedBox(height: 4),
-                            Text('Bonus, sampingan, hadiah', style: TextStyle(fontSize: 11, color: c.inkSecondary)),
+                            Text(
+                              'Bonus, sampingan, hadiah',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: c.isGlass ? (_incomeType == 'pasif' ? const Color(0xFFDCE6F7) : c.inkMuted) : c.inkSecondary,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -1096,6 +1139,9 @@ class _WalletGridPicker extends StatelessWidget {
         final meta = store.getWalletMeta(wid);
         final bal = store.walletBalance(wid);
         final sel = wid == selectedId;
+        final titleColor = c.isGlass ? (sel ? Colors.white : c.inkInactive) : c.inkPrimary;
+        final balColor = c.isGlass ? (sel ? Colors.white : c.inkMuted) : c.inkSecondary;
+        final neon = (c.isGlass && sel) ? c.activeNeonShadows : null;
         return SelectableCardBox(
           selected: sel,
           padding: const EdgeInsets.all(10),
@@ -1111,7 +1157,7 @@ class _WalletGridPicker extends StatelessWidget {
                   Expanded(
                     child: Text(
                       meta.shortName,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.inkPrimary),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: titleColor, shadows: neon),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -1120,13 +1166,18 @@ class _WalletGridPicker extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 formatRupiah(bal),
-                style: kTabular.copyWith(fontSize: 11, fontWeight: FontWeight.w500, color: c.inkSecondary),
+                style: kTabular.copyWith(fontSize: 11, fontWeight: sel ? FontWeight.w600 : FontWeight.w500, color: balColor, shadows: neon),
                 overflow: TextOverflow.ellipsis,
               ),
               if (showSavingsSafe && wid == savId && sm != null)
                 Text(
                   'Aman: ${formatRupiah(sm.safeToSpend)}',
-                  style: kTabular.copyWith(fontSize: 10, fontWeight: FontWeight.w500, color: c.brandInk),
+                  style: kTabular.copyWith(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: c.isGlass ? (sel ? const Color(0xFFE2EEFF) : c.inkMuted) : c.brandInk,
+                    shadows: neon,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
             ],

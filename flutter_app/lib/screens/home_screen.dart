@@ -97,20 +97,21 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
         ],
 
-        // Hero Net Worth Card (Botanical Emerald / Soft Gradient / Crystal Liquid Glass)
+        // Hero Net Worth Card (Botanical Emerald / Soft Gradient / Crystal Border-Only Liquid Glass)
         c.isGlass
             ? GlassCard(
                 padding: const EdgeInsets.all(20),
                 radius: 22,
                 glowing: false,
-                blurSigma: 7,
+                softRim: true,
+                blurSigma: 5,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Total saldo aktif', style: TextStyle(color: Color(0xFF9AA6BC), fontSize: 12, fontWeight: FontWeight.w500)),
+                        Text('Total saldo aktif', style: TextStyle(color: c.inkSecondary, fontSize: 12, fontWeight: FontWeight.w500)),
                         JellyTap(
                           onTap: s.toggleHideBalance,
                           child: Padding(
@@ -119,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               s.state.hideBalance ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                               size: 18,
                               color: Colors.white,
-                              shadows: c.softNeonShadows,
+                              shadows: c.activeNeonShadows,
                             ),
                           ),
                         ),
@@ -132,57 +133,61 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.white,
                         fontSize: 28,
                         fontWeight: FontWeight.w600,
-                        shadows: c.softNeonShadows,
+                        shadows: c.activeNeonShadows,
                       ),
                     ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
                         Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0x3D060910),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0x2BFFFFFF)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Dana siap pakai', style: TextStyle(color: Color(0xFF96A2B8), fontSize: 11)),
-                                const SizedBox(height: 2),
-                                Text(
-                                  s.displayMoney(totalSafe),
-                                  style: kTabular.copyWith(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, shadows: c.softNeonShadows),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                          child: CustomPaint(
+                            foregroundPainter: const LiquidGlassRimPainter(radius: 12, lit: false, softRim: true),
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Dana siap pakai', style: TextStyle(color: c.inkSecondary, fontSize: 11)),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    s.displayMoney(totalSafe),
+                                    style: kTabular.copyWith(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, shadows: c.activeNeonShadows),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0x3D060910),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0x2BFFFFFF)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  sm.accumulated == 0 && sm.totalUsed > 0 ? 'Tabungan terpakai' : 'Tabungan terkunci',
-                                  style: const TextStyle(color: Color(0xFF96A2B8), fontSize: 11),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  s.displayMoney(sm.accumulated + (sm.isCurrentMonthFulfilled ? 0 : sm.currentMonthSaved)),
-                                  style: kTabular.copyWith(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, shadows: c.softNeonShadows),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                          child: CustomPaint(
+                            foregroundPainter: const LiquidGlassRimPainter(radius: 12, lit: false, softRim: true),
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    sm.accumulated == 0 && sm.totalUsed > 0 ? 'Tabungan terpakai' : 'Tabungan terkunci',
+                                    style: TextStyle(color: c.inkSecondary, fontSize: 11),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    s.displayMoney(sm.accumulated + (sm.isCurrentMonthFulfilled ? 0 : sm.currentMonthSaved)),
+                                    style: kTabular.copyWith(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, shadows: c.activeNeonShadows),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -340,7 +345,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         Expanded(
                           child: Text(
                             m.shortName,
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.inkPrimary),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: c.isGlass ? Colors.white : c.inkPrimary,
+                              shadows: c.isGlass ? c.softNeonShadows : null,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -350,11 +360,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             width: 28,
                             height: 28,
                             decoration: BoxDecoration(
-                              color: c.brandSoft,
+                              color: c.isGlass ? Colors.transparent : c.brandSoft,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(color: c.brandBorder),
                             ),
-                            child: Icon(Icons.add, size: 16, color: c.brandInk),
+                            child: Icon(Icons.add, size: 16, color: c.brandInk, shadows: c.isGlass ? c.activeNeonShadows : null),
                           ),
                         ),
                       ],
@@ -367,7 +377,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: kTabular.copyWith(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: c.inkPrimary,
+                            color: c.isGlass ? Colors.white : c.inkPrimary,
+                            shadows: c.isGlass ? c.softNeonShadows : null,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -638,6 +649,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     label: _selectedDate == null ? 'Pilih tanggal' : formatMediumDate(_selectedDate!.toIso8601String()),
                     icon: Icons.calendar_today_outlined,
                     selected: _selectedDate != null,
+                    alwaysLit: true,
                     onTap: _pickFilterDate,
                     onClear: _selectedDate == null ? null : () => setState(() => _selectedDate = null),
                   ),
@@ -855,13 +867,19 @@ class _HomeScreenState extends State<HomeScreen> {
         child: GlassCard(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
           radius: 14,
+          softRim: true,
           child: Column(
             children: [
               Icon(icon, size: 18, color: c.isGlass ? Colors.white : iconColor, shadows: c.isGlass ? c.activeNeonShadows : null),
               const SizedBox(height: 6),
               Text(
                 label,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.inkPrimary),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: c.isGlass ? Colors.white : c.inkPrimary,
+                  shadows: c.isGlass ? c.softNeonShadows : null,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

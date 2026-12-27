@@ -170,34 +170,48 @@ class _WishlistScreenState extends State<WishlistScreen> {
     return Expanded(
       child: JellyTap(
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: active && !c.isGlass ? c.brand : Colors.transparent,
-            gradient: active && c.isGlass
-                ? const RadialGradient(
-                    center: Alignment.center,
-                    radius: 1.05,
-                    colors: [Color(0x2BFFFFFF), Color(0x12E2EEFF), Color(0x260A0E18)],
-                    stops: [0.0, 0.5, 1.0],
-                  )
-                : null,
-            borderRadius: BorderRadius.circular(9),
-            border: active && c.isGlass ? Border.all(color: const Color(0x99FFFFFF), width: 1.0) : null,
-          ),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: active ? Colors.white : c.inkSecondary,
-              shadows: active && c.isGlass ? c.activeNeonShadows : null,
-            ),
-          ),
-        ),
+        child: c.isGlass
+            ? CustomPaint(
+                foregroundPainter: LiquidGlassRimPainter(
+                  radius: 9,
+                  lit: active,
+                ),
+                child: Container(
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      color: active ? Colors.white : c.inkInactive,
+                      shadows: active ? c.activeNeonShadows : null,
+                    ),
+                  ),
+                ),
+              )
+            : AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: active ? c.brand : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                    color: active ? Colors.white : c.inkSecondary,
+                  ),
+                ),
+              ),
       ),
     );
   }
