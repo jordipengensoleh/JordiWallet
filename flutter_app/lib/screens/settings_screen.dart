@@ -146,41 +146,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: TextStyle(fontSize: 12, height: 1.4, color: c.inkSecondary),
               ),
               const SizedBox(height: 12),
-              Text('Gaya warna widget', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.inkSecondary)),
+              Text(
+                s.widgetStyle == 'auto'
+                    ? 'Gaya warna widget · Mengikuti tema (${AppThemeKind.fromId(s.state.theme).label})'
+                    : 'Gaya warna widget',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.inkSecondary),
+              ),
               const SizedBox(height: 8),
-              Row(
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 6,
+                mainAxisSpacing: 6,
+                childAspectRatio: 2.6,
                 children: [
                   for (final opt in const [
-                    ('emerald', 'Emerald'),
-                    ('dark', 'Gelap'),
+                    ('auto', 'Ikuti tema'),
                     ('light', 'Terang'),
-                    ('glass', 'Glass'),
-                  ]) ...[
-                    if (opt.$1 != 'emerald') const SizedBox(width: 6),
-                    Expanded(
-                      child: SelectableCardBox(
-                        selected: s.widgetStyle == opt.$1,
-                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                        onTap: () {
-                          s.setWidgetStyle(opt.$1);
-                          showAppSnack(context, 'Gaya widget diubah ke ${opt.$2}.');
-                        },
-                        child: Center(
-                          child: Text(
-                            opt.$2,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: s.widgetStyle == opt.$1
-                                  ? (c.isGlass ? Colors.white : c.brandInk)
-                                  : (c.isGlass ? c.inkInactive : c.inkPrimary),
-                              shadows: (c.isGlass && s.widgetStyle == opt.$1) ? c.activeNeonShadows : null,
-                            ),
+                    ('dark', 'Gelap'),
+                    ('soft_gradient', 'Gradien'),
+                    ('modern_glass', 'Glass'),
+                    ('emerald', 'Emerald'),
+                  ])
+                    SelectableCardBox(
+                      selected: s.widgetStyle == opt.$1,
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      onTap: () {
+                        s.setWidgetStyle(opt.$1);
+                        showAppSnack(
+                          context,
+                          opt.$1 == 'auto'
+                              ? 'Widget diatur mengikuti tema aktif (${AppThemeKind.fromId(s.state.theme).label}).'
+                              : 'Gaya widget diubah ke ${opt.$2}.',
+                        );
+                      },
+                      child: Center(
+                        child: Text(
+                          opt.$2,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: s.widgetStyle == opt.$1
+                                ? (c.isGlass ? Colors.white : c.brandInk)
+                                : (c.isGlass ? c.inkInactive : c.inkPrimary),
+                            shadows: (c.isGlass && s.widgetStyle == opt.$1) ? c.activeNeonShadows : null,
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: 10),

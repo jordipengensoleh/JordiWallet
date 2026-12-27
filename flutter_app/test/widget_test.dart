@@ -180,14 +180,19 @@ void main() {
     expect(store.walletBalance('cash'), 20000);
   });
 
-  test('All 4 app themes and 4 widget styles persist cleanly', () async {
+  test('All 4 app themes and widget theme-sync styles persist cleanly', () async {
     SharedPreferences.setMockInitialValues({});
     final store = WalletStore();
     await store.init();
 
+    // Default widget style follows active theme automatically
+    expect(store.widgetStyle, 'auto');
+
     for (final themeId in ['light', 'dark', 'soft_gradient', 'modern_glass']) {
       store.setTheme(themeId);
       expect(store.state.theme, themeId);
+      expect(store.widgetStyle, 'auto');
+      expect(store.effectiveWidgetStyle, themeId);
       final restored = WalletState.fromJson(store.state.toJson());
       expect(restored.theme, themeId);
       final themeData = AppTheme.buildForId(themeId);
@@ -200,9 +205,11 @@ void main() {
     expect(AppColors.modernGlass.activeNeonShadows, isNotEmpty);
     expect(AppColors.softGradient.isSoftGradient, isTrue);
 
-    for (final style in ['emerald', 'dark', 'light', 'glass']) {
+    for (final style in ['emerald', 'dark', 'light', 'soft_gradient', 'modern_glass', 'auto']) {
       store.setWidgetStyle(style);
       expect(store.widgetStyle, style);
     }
+    store.setWidgetStyle('glass');
+    expect(store.widgetStyle, 'modern_glass');
   });
 }

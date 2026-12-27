@@ -14,7 +14,7 @@ const String _kGeminiKeyStorage = 'dompet_jordi_gemini_api_key';
 const String _kAiChatStorage = 'dompet_jordi_ai_chat_history';
 const String _kSupabaseSessionStorage = 'dompet_jordi_supabase_session';
 const String _kSupabaseMetaStorage = 'dompet_jordi_supabase_meta';
-const String _kWidgetStyleStorage = 'dompet_jordi_widget_style';
+const String _kWidgetStyleStorage = 'dompet_jordi_widget_style_v2';
 const int kMaxFavoriteWallets = 4;
 
 class FinancialHealth {
@@ -59,7 +59,7 @@ class WalletStore extends ChangeNotifier {
   String? lastCloudBackupAt;
   String cloudSyncStatus = 'idle'; // idle | syncing | offline | error
   bool isCloudAuthBusy = false;
-  String widgetStyle = 'emerald'; // emerald | dark | light
+  String widgetStyle = 'auto'; // auto | light | dark | soft_gradient | modern_glass | emerald
 
   Timer? _autoBackupTimer;
   bool _syncInFlight = false;
@@ -73,8 +73,11 @@ class WalletStore extends ChangeNotifier {
     _loadState();
     geminiApiKey = (_prefs?.getString(_kGeminiKeyStorage) ?? '').trim();
     final savedWStyle = _prefs?.getString(_kWidgetStyleStorage);
-    if (savedWStyle == 'emerald' || savedWStyle == 'dark' || savedWStyle == 'light' || savedWStyle == 'glass') {
-      widgetStyle = savedWStyle!;
+    const validWidgetStyles = ['auto', 'light', 'dark', 'soft_gradient', 'modern_glass', 'emerald'];
+    if (savedWStyle != null && validWidgetStyles.contains(savedWStyle)) {
+      widgetStyle = savedWStyle;
+    } else {
+      widgetStyle = 'auto';
     }
     _loadAiChat();
     _loadSupabaseLocal();
@@ -168,10 +171,14 @@ class WalletStore extends ChangeNotifier {
     );
   }
 
+  String get effectiveWidgetStyle => widgetStyle == 'auto' ? state.theme : widgetStyle;
+
   void setWidgetStyle(String style) {
-    if (style != 'emerald' && style != 'dark' && style != 'light' && style != 'glass') return;
-    widgetStyle = style;
-    _prefs?.setString(_kWidgetStyleStorage, style);
+    final normalized = style == 'glass' ? 'modern_glass' : style;
+    const valid = ['auto', 'light', 'dark', 'soft_gradient', 'modern_glass', 'emerald'];
+    if (!valid.contains(normalized)) return;
+    widgetStyle = normalized;
+    _prefs?.setString(_kWidgetStyleStorage, normalized);
     notifyListeners();
     unawaited(syncHomeWidget());
   }
@@ -211,7 +218,7 @@ class WalletStore extends ChangeNotifier {
     }
 
     await HomeWidgetBridge.updateWidget(
-      widgetStyle: widgetStyle,
+      widgetStyle: effectiveWidgetStyle,
       updatedAt: 'Update ${formatTimeHHMM(DateTime.now())}',
       totalBalance: total,
       safeSpendable: safe,
@@ -618,6 +625,8 @@ class WalletStore extends ChangeNotifier {
     const valid = ['light', 'dark', 'soft_gradient', 'modern_glass'];
     if (!valid.contains(themeId)) return;
     state.theme = themeId;
+    widgetStyle = 'auto';
+    _prefs?.setString(_kWidgetStyleStorage, 'auto');
     _persistState();
     notifyListeners();
   }
@@ -626,6 +635,8 @@ class WalletStore extends ChangeNotifier {
     const order = ['light', 'dark', 'soft_gradient', 'modern_glass'];
     final idx = order.indexOf(state.theme);
     state.theme = order[(idx + 1) % order.length];
+    widgetStyle = 'auto';
+    _prefs?.setString(_kWidgetStyleStorage, 'auto');
     _persistState();
     notifyListeners();
   }

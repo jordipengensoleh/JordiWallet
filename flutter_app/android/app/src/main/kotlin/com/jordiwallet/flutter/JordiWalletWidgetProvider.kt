@@ -3,9 +3,11 @@ package com.jordiwallet.flutter
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.widget.RemoteViews
 
 class JordiWalletWidgetProvider : AppWidgetProvider() {
@@ -22,27 +24,63 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         val action = intent.action
         if (action == ACTION_NEXT_SLIDE || action == ACTION_PREV_SLIDE) {
-            val widgetId = intent.getIntExtra(
+            val manager = AppWidgetManager.getInstance(context)
+            val targetId = intent.getIntExtra(
                 AppWidgetManager.EXTRA_APPWIDGET_ID,
                 AppWidgetManager.INVALID_APPWIDGET_ID
             )
-            if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                val manager = AppWidgetManager.getInstance(context)
-                val partialViews = RemoteViews(context.packageName, R.layout.widget_jordi_wallet)
-                if (action == ACTION_NEXT_SLIDE) {
-                    partialViews.showNext(R.id.widgetFlipper)
+            val widgetIds = if (targetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                intArrayOf(targetId)
+            } else {
+                manager.getAppWidgetIds(
+                    ComponentName(context, JordiWalletWidgetProvider::class.java)
+                )
+            }
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            for (widgetId in widgetIds) {
+                val baseSlide = prefs.getInt(slideKey(widgetId), 0).coerceIn(0, SLIDE_COUNT - 1)
+                val baseTs = prefs.getLong(slideTsKey(widgetId), 0L)
+                val elapsedMs = if (baseTs > 0L && now >= baseTs) now - baseTs else 0L
+                val autoSteps = if (elapsedMs in FLIP_INTERVAL_MS..18000L) {
+                    (elapsedMs / FLIP_INTERVAL_MS).toInt()
                 } else {
-                    partialViews.showPrevious(R.id.widgetFlipper)
+                    0
                 }
-                manager.partiallyUpdateAppWidget(widgetId, partialViews)
+                val currentSlide = (baseSlide + autoSteps) % SLIDE_COUNT
+                val nextSlide = if (action == ACTION_NEXT_SLIDE) {
+                    (currentSlide + 1) % SLIDE_COUNT
+                } else {
+                    (currentSlide - 1 + SLIDE_COUNT) % SLIDE_COUNT
+                }
+                prefs.edit()
+                    .putInt(slideKey(widgetId), nextSlide)
+                    .putLong(slideTsKey(widgetId), now)
+                    .apply()
+                updateSingle(context, manager, widgetId)
             }
         }
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        for (id in appWidgetIds) {
+            editor.remove(slideKey(id))
+            editor.remove(slideTsKey(id))
+        }
+        editor.apply()
     }
 
     companion object {
         const val PREFS_NAME = "jordi_wallet_widget"
         const val ACTION_NEXT_SLIDE = "com.jordiwallet.flutter.ACTION_NEXT_SLIDE"
         const val ACTION_PREV_SLIDE = "com.jordiwallet.flutter.ACTION_PREV_SLIDE"
+        private const val SLIDE_COUNT = 4
+        private const val FLIP_INTERVAL_MS = 5000L
+
+        private fun slideKey(widgetId: Int) = "slide_index_$widgetId"
+        private fun slideTsKey(widgetId: Int) = "slide_ts_$widgetId"
 
         fun updateAll(
             context: Context,
@@ -61,10 +99,12 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
         ) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val style = prefs.getString("widgetStyle", "emerald") ?: "emerald"
+            val slide = prefs.getInt(slideKey(widgetId), 0).coerceIn(0, SLIDE_COUNT - 1)
+            prefs.edit().putLong(slideTsKey(widgetId), System.currentTimeMillis()).apply()
 
             val views = RemoteViews(context.packageName, R.layout.widget_jordi_wallet)
 
-            // Theme colors & backgrounds (4 styles: emerald, dark, light, glass)
+            // Theme colors & backgrounds matching all 4 app themes + classic emerald
             val bgRes: Int
             val tileRes: Int
             val navBtnRes: Int
@@ -72,13 +112,21 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
             val secondaryText: Int
             val accentText: Int
             when (style) {
-                "glass" -> {
+                "modern_glass", "glass" -> {
                     bgRes = R.drawable.widget_bg_glass
                     tileRes = R.drawable.widget_tile_bg_glass
                     navBtnRes = R.drawable.widget_nav_btn_bg_glass
                     primaryText = Color.parseColor("#FFFFFF")
-                    secondaryText = Color.parseColor("#CBD5E1")
-                    accentText = Color.parseColor("#F8FAFC")
+                    secondaryText = Color.parseColor("#94A3B8")
+                    accentText = Color.parseColor("#FFFFFF")
+                }
+                "soft_gradient" -> {
+                    bgRes = R.drawable.widget_bg_soft_gradient
+                    tileRes = R.drawable.widget_tile_bg_soft_gradient
+                    navBtnRes = R.drawable.widget_nav_btn_bg_soft_gradient
+                    primaryText = Color.parseColor("#152622")
+                    secondaryText = Color.parseColor("#47605A")
+                    accentText = Color.parseColor("#1A7F64")
                 }
                 "dark" -> {
                     bgRes = R.drawable.widget_bg_dark
@@ -147,6 +195,9 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
                 views.setTextColor(sid, secondaryText)
             }
 
+            // Set active ViewFlipper child via @RemotableViewMethod setDisplayedChild (works on all Android launchers!)
+            views.setDisplayedChild(R.id.widgetFlipper, slide)
+
             // Header data
             views.setTextViewText(R.id.widgetUpdatedAt, prefs.getString("updatedAt", "") ?: "")
 
@@ -182,9 +233,10 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.s4ExpVal, prefs.getString("monthExpense", "Rp 0") ?: "Rp 0")
             views.setTextViewText(R.id.s4WishVal, prefs.getString("wishlistSummary", "Belum ada wishlist aktif") ?: "")
 
-            // Click intents: Prev / Next broadcast + Body opens app
+            // Click intents: Prev / Next broadcast with unique Uri data + Body opens app
             val prevIntent = Intent(context, JordiWalletWidgetProvider::class.java).apply {
                 action = ACTION_PREV_SLIDE
+                data = Uri.parse("jordiwallet://widget/$widgetId/prev")
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             }
             val prevPi = PendingIntent.getBroadcast(
@@ -197,6 +249,7 @@ class JordiWalletWidgetProvider : AppWidgetProvider() {
 
             val nextIntent = Intent(context, JordiWalletWidgetProvider::class.java).apply {
                 action = ACTION_NEXT_SLIDE
+                data = Uri.parse("jordiwallet://widget/$widgetId/next")
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             }
             val nextPi = PendingIntent.getBroadcast(
