@@ -6187,6 +6187,7 @@
         const GEMINI_MODEL_LABEL = 'Gemini 3.8 Flash';
         let aiChatHistory = [];
         let isAiLoading = false;
+        let aiLoadingStatus = 'Menganalisis data keuanganmu...';
         let activeAiReply = null;
         let activeAiMsgMenuIdx = null;
 
@@ -6538,7 +6539,7 @@
                     </div>`;
             }).join('');
             const loading = isAiLoading
-                ? `<div class="surface-subtle rounded-xl px-3.5 py-2.5 text-xs ink-secondary flex items-center gap-2 select-none" role="status"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>Menganalisis data keuanganmu...</span></div>`
+                ? `<div class="surface-subtle rounded-xl px-3.5 py-2.5 text-xs ink-secondary flex items-center gap-2 select-none" role="status"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><span>${escHtml(aiLoadingStatus)}</span></div>`
                 : '';
             container.innerHTML = htmlMessages + loading;
             container.scrollTop = container.scrollHeight;
@@ -6643,6 +6644,7 @@
             }
 
             isAiLoading = true;
+            aiLoadingStatus = 'Menganalisis data keuanganmu...';
             renderAiChatMessages();
 
             const snapshot = buildFinancialContextForAI();
@@ -6658,26 +6660,66 @@
             const historyBlock = recentTurns ? `\nRiwayat obrolan singkat sebelumnya:\n${recentTurns}\n` : '';
             const systemPrompt = `Kamu adalah Asisten Keuangan Pribadi di aplikasi "Dompet Jordi".\nData keuangan real-time user:\n${JSON.stringify(snapshot, null, 2)}\n${historyBlock}${replyPromptLine}\nAturan: Jawab dengan bahasa Indonesia yang jelas, santai, pakai angka nyata dari data, sebutkan nama bank/e-wallet user, prioritaskan cicilan dan tabungan sebelum jajan/wishlist, ringkas dalam 3-4 poin.\n\nPertanyaan user: "${questionText}"`;
 
-            let replyText = null, lastErr = '';
-            try {
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt }] }], generationConfig: { temperature: 0.65, maxOutputTokens: 2048 } })
-                });
-                const data = await res.json();
-                if (res.ok && data.candidates && data.candidates[0]?.content?.parts) {
-                    const parts = data.candidates[0].content.parts.filter(p => p.text && !p.thought).map(p => p.text);
-                    if (parts.length > 0) replyText = parts.join('\n');
-                    else lastErr = `${GEMINI_MODEL}: respons kosong dari server`;
-                } else {
-                    lastErr = `${GEMINI_MODEL}: ${data?.error?.message || `HTTP ${res.status}`}`;
+            const retryDelays = [1500, 3000, 5000];
+            const maxAttempts = retryDelays.length + 1;
+            const isRetryable = (status, msg) => {
+                if ([500, 502, 503, 504].includes(status)) return true;
+                const low = String(msg || '').toLowerCase();
+                return low.includes('high demand') || low.includes('overloaded') || low.includes('unavailable');
+            };
+
+            let replyText = null, lastErr = '', lastStatus = 0, attempts = 0;
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                attempts = attempt;
+                try {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt }] }], generationConfig: { temperature: 0.65, maxOutputTokens: 2048 } })
+                    });
+                    lastStatus = res.status;
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.candidates && data.candidates[0]?.content?.parts) {
+                        const parts = data.candidates[0].content.parts.filter(p => p.text && !p.thought).map(p => p.text);
+                        if (parts.length > 0) { replyText = parts.join('\n'); break; }
+                        lastErr = 'respons kosong dari server';
+                    } else {
+                        lastErr = data?.error?.message || `HTTP ${res.status}`;
+                    }
+                    if (isRetryable(lastStatus, lastErr) && attempt < maxAttempts) {
+                        aiLoadingStatus = `Server Gemini 3.8 Flash sedang padat, mencoba ulang (${attempt}/${retryDelays.length})...`;
+                        renderAiChatMessages();
+                        await new Promise(r => setTimeout(r, retryDelays[attempt - 1]));
+                        continue;
+                    }
+                    break;
+                } catch (err) {
+                    lastStatus = 0;
+                    lastErr = err.message || 'Gagal terhubung ke internet';
+                    if (attempt < maxAttempts) {
+                        aiLoadingStatus = `Koneksi lambat, mencoba ulang (${attempt}/${retryDelays.length})...`;
+                        renderAiChatMessages();
+                        await new Promise(r => setTimeout(r, retryDelays[attempt - 1]));
+                        continue;
+                    }
+                    break;
                 }
-            } catch (err) {
-                lastErr = `${GEMINI_MODEL}: ${err.message || 'Gagal terhubung ke internet'}`;
             }
 
             isAiLoading = false;
+            aiLoadingStatus = 'Menganalisis data keuanganmu...';
+            let errBody = '';
+            if (!replyText) {
+                if (isRetryable(lastStatus, lastErr)) {
+                    errBody = `**Server Gemini 3.8 Flash sedang padat.** Sudah dicoba ulang otomatis ${attempts}x, tetapi server Google masih antre (${lastErr}). Coba lagi beberapa saat lagi.`;
+                } else if (lastStatus === 429) {
+                    errBody = `**Batas permintaan API Key gratis sedang penuh (HTTP 429).** Tunggu sekitar 1 menit lalu coba lagi, atau cek kuota di aistudio.google.com.`;
+                } else if ([400, 401, 403].includes(lastStatus)) {
+                    errBody = `**Permintaan ditolak oleh Gemini API (${lastErr}).** Periksa kembali Gemini API Key kamu di Pengaturan.`;
+                } else {
+                    errBody = `**Gagal terhubung ke Gemini API (${lastErr}).** Periksa koneksi internet kamu lalu coba lagi.`;
+                }
+            }
             aiChatHistory.push(replyText
                 ? {
                     role: 'assistant',
@@ -6689,7 +6731,7 @@
                     isError: true,
                     retryText: questionText,
                     retryReplyTo: replyContext,
-                    text: `**Gagal menghubungi Gemini API.** Alasan: *${lastErr}*. Periksa koneksi internet dan API Key kamu.`,
+                    text: errBody,
                     time: new Date().toISOString()
                 }
             );

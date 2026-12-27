@@ -177,7 +177,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       children: [
                         SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: c.brand)),
                         const SizedBox(width: 8),
-                        Text('Menganalisis data keuanganmu...', style: TextStyle(fontSize: 12, color: c.inkSecondary)),
+                        Flexible(
+                          child: Text(s.aiLoadingStatus, style: TextStyle(fontSize: 12, color: c.inkSecondary)),
+                        ),
                       ],
                     ),
                   ),

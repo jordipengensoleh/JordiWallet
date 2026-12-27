@@ -116,9 +116,12 @@ void main() {
     expect(after.unpaidThisMonth, 0);
   });
 
-  test('Gemini model is locked to gemini-3.8-flash and footer stripping works', () {
+  test('Gemini model is locked to gemini-3.8-flash and retry detection works', () {
     expect(kGeminiModel, 'gemini-3.8-flash');
     expect(stripAiModelFooter('Jawaban singkat\n\n*Model: gemini-3.8-flash*'), 'Jawaban singkat');
+    expect(isRetryableGeminiError(503, 'Service Unavailable'), isTrue);
+    expect(isRetryableGeminiError(200, 'This model is currently experiencing high demand.'), isTrue);
+    expect(isRetryableGeminiError(403, 'API key not valid'), isFalse);
   });
 
   test('Editing income/topup metadata after spending does NOT inflate wallet balance', () async {

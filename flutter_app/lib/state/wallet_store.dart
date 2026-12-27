@@ -50,6 +50,7 @@ class WalletStore extends ChangeNotifier {
   String geminiApiKey = '';
   List<AiChatMessage> aiChatHistory = [];
   bool isAiLoading = false;
+  String aiLoadingStatus = 'Menganalisis data keuanganmu...';
   AiReplyQuote? activeAiReply;
 
   SupabaseSession? supabaseSession;
@@ -1797,6 +1798,7 @@ class WalletStore extends ChangeNotifier {
     }
 
     isAiLoading = true;
+    aiLoadingStatus = 'Menganalisis data keuanganmu...';
     notifyListeners();
 
     final prior = aiChatHistory.length > 1 ? aiChatHistory.sublist(0, aiChatHistory.length - 1) : <AiChatMessage>[];
@@ -1806,9 +1808,14 @@ class WalletStore extends ChangeNotifier {
       question: trimmed,
       recentMessages: prior,
       replyTo: replyContext,
+      onStatus: (msg) {
+        aiLoadingStatus = msg;
+        notifyListeners();
+      },
     );
 
     isAiLoading = false;
+    aiLoadingStatus = 'Menganalisis data keuanganmu...';
     if (result.reply != null) {
       aiChatHistory.add(AiChatMessage(
         role: 'assistant',
@@ -1816,12 +1823,28 @@ class WalletStore extends ChangeNotifier {
         time: DateTime.now().toIso8601String(),
       ));
     } else {
+      final errDetail = result.error ?? 'gagal terhubung';
+      final isOverloaded = isRetryableGeminiError(result.statusCode, errDetail);
+      final String friendlyText;
+      if (isOverloaded) {
+        friendlyText = 'Server Gemini 3.8 Flash sedang padat.\n'
+            'Sudah dicoba ulang otomatis ${result.attempts}x, tetapi server Google masih antre ($errDetail). Coba lagi beberapa saat lagi.';
+      } else if (result.statusCode == 429) {
+        friendlyText = 'Batas permintaan API Key gratis sedang penuh (HTTP 429).\n'
+            'Tunggu sekitar 1 menit lalu coba lagi, atau cek kuota di aistudio.google.com.';
+      } else if (result.statusCode == 401 || result.statusCode == 403 || result.statusCode == 400) {
+        friendlyText = 'Permintaan ditolak oleh Gemini API ($errDetail).\n'
+            'Periksa kembali Gemini API Key kamu di Pengaturan.';
+      } else {
+        friendlyText = 'Gagal terhubung ke Gemini API ($errDetail).\n'
+            'Periksa koneksi internet HP kamu lalu coba lagi.';
+      }
       aiChatHistory.add(AiChatMessage(
         role: 'assistant',
         isError: true,
         retryText: trimmed,
         retryReplyTo: replyContext,
-        text: '**Gagal menghubungi Gemini API.** Alasan: *${result.error}*. Periksa koneksi internet dan API Key kamu.',
+        text: friendlyText,
         time: DateTime.now().toIso8601String(),
       ));
     }
